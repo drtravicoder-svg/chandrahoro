@@ -10,6 +10,10 @@ try:
     PIL_AVAILABLE = True
 except ImportError:
     PIL_AVAILABLE = False
+    # Create dummy Image class for type hints when PIL is not available
+    class Image:
+        class Image:
+            pass
 
 try:
     import cairosvg

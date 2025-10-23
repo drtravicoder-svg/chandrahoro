@@ -1,6 +1,36 @@
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@600;700&family=Inter:wght@400;500;600&display=swap');
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* CSS Variables for Saffron Design System */
+@layer base {
+  :root {
+    /* Saffron Color Palette - Light Mode */
+    --color-primary: #F46A1F;
+    --color-primary-600: #E25612;
+    --color-primary-700: #C74A10;
+    --color-marigold: #FFD6AE;
+    --color-sand: #FFEAD6;
+    --color-lime-accent: #DAF56B;
+    --color-charcoal: #1A1B1E;
+    --color-ink-80: #2A2B31;
+    --color-offwhite: #FFF7EF;
+
+    /* Font Variables */
+    --font-poppins: "Poppins", sans-serif;
+    --font-inter: "Inter", sans-serif;
+  }
+
+  .dark {
+    /* Dark Mode Adjustments */
+    --color-primary: #FF8C42;
+    --color-primary-600: #F46A1F;
+    --color-primary-700: #E25612;
+    --color-offwhite: #0E0F12;
+  }
+}
 
 /* Mobile-first responsive design base styles */
 @layer base {
@@ -268,6 +298,43 @@
     --border: 0 0% 15%;  /* #262626 */
     --input: 0 0% 15%;  /* #262626 */
     --ring: 224.3 76.3% 48%;
+  }
+}
+
+/* Saffron Design System Utilities */
+@layer utilities {
+  .mandala-bg {
+    background-image:
+      radial-gradient(circle at center, transparent 0%, rgba(244, 106, 31, 0.05) 100%);
+    background-attachment: fixed;
+  }
+
+  .glass-light {
+    @apply backdrop-blur-xl bg-white/65 border border-white/20;
+  }
+
+  .glass-dark {
+    @apply backdrop-blur-xl bg-ink-80/60 border border-white/10;
+  }
+
+  .saffron-gradient {
+    @apply bg-gradient-to-r from-saffron-400 to-saffron-600;
+  }
+
+  .saffron-glow {
+    @apply shadow-glow;
+  }
+
+  .card-hover {
+    @apply transition-all duration-200 hover:-translate-y-1 hover:shadow-soft;
+  }
+
+  .button-hover {
+    @apply transition-all duration-150 hover:-translate-y-0.5 hover:shadow-soft active:translate-y-0;
+  }
+
+  .focus-saffron {
+    @apply outline-2 outline-offset-2 outline-lime-accent;
   }
 }
 

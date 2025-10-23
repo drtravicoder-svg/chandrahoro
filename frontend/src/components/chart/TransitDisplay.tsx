@@ -48,20 +48,20 @@ const TransitDisplay: React.FC<TransitDisplayProps> = ({ birthDetails }) => {
     const fetchTransitData = async () => {
       try {
         setLoading(true);
-        const params = new URLSearchParams({
-          birth_date: birthDetails.birth_date,
-          birth_time: birthDetails.birth_time,
-          latitude: birthDetails.latitude.toString(),
-          longitude: birthDetails.longitude.toString()
-        });
 
-        const response = await fetch(`/api/v1/transits/current?${params}`);
+        // For now, just fetch current transits without natal chart comparison
+        // The backend endpoint doesn't require birth details for basic current positions
+        const response = await fetch(`/api/v1/transits/current`);
         if (!response.ok) {
           throw new Error('Failed to fetch transit data');
         }
 
         const result = await response.json();
-        setTransitData(result.data);
+        if (result.success) {
+          setTransitData(result.data);
+        } else {
+          throw new Error(result.message || 'Failed to fetch transit data');
+        }
       } catch (err) {
         setError(err instanceof Error ? err.message : 'Failed to load transit data');
       } finally {
@@ -116,11 +116,11 @@ const TransitDisplay: React.FC<TransitDisplayProps> = ({ birthDetails }) => {
 
   const getSpeedIndicator = (speed: number, isRetrograde: boolean) => {
     if (isRetrograde) {
-      return <TrendingDown className="w-4 h-4 text-red-500" title="Retrograde" />;
+      return <TrendingDown className="w-4 h-4 text-red-500" />;
     }
     return speed > 1 ?
-      <TrendingUp className="w-4 h-4 text-green-500" title="Fast moving" /> :
-      <TrendingUp className="w-4 h-4 text-blue-500" title="Normal speed" />;
+      <TrendingUp className="w-4 h-4 text-green-500" /> :
+      <TrendingUp className="w-4 h-4 text-blue-500" />;
   };
 
   const getHouseFromLongitude = (longitude: number) => {

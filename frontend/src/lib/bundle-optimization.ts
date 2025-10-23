@@ -32,8 +32,8 @@ export function dynamicImport<T>(
   retries: number = 3
 ): Promise<T> {
   return new Promise(async (resolve, reject) => {
-    let lastError: Error;
-    
+    let lastError: Error | null = null;
+
     for (let i = 0; i < retries; i++) {
       try {
         const module = await importFn();
@@ -42,19 +42,21 @@ export function dynamicImport<T>(
       } catch (error) {
         lastError = error as Error;
         console.warn(`Dynamic import failed (attempt ${i + 1}/${retries}):`, error);
-        
+
         // Wait before retry
         if (i < retries - 1) {
           await new Promise(resolve => setTimeout(resolve, 1000 * (i + 1)));
         }
       }
     }
-    
+
     if (fallback !== undefined) {
       console.warn('Using fallback for failed dynamic import');
       resolve(fallback);
-    } else {
+    } else if (lastError) {
       reject(lastError);
+    } else {
+      reject(new Error('Dynamic import failed'));
     }
   });
 }
@@ -264,7 +266,7 @@ export const bundleAnalysis = {
         .filter(entry => entry.name.endsWith('.js'));
 
       let totalSize = 0;
-      const chunks: Partial<ChunkInfo>[] = [];
+      const chunks: ChunkInfo[] = [];
 
       scriptEntries.forEach(entry => {
         const resourceEntry = entry as PerformanceResourceTiming;
@@ -275,6 +277,7 @@ export const bundleAnalysis = {
           name: entry.name.split('/').pop() || 'unknown',
           size,
           gzippedSize: size * 0.7, // Estimate
+          modules: []
         });
       });
 
@@ -283,7 +286,7 @@ export const bundleAnalysis = {
       return {
         totalSize,
         gzippedSize: totalSize * 0.7, // Estimate
-        chunks,
+        chunks: chunks as ChunkInfo[],
         score: Math.round(score),
         recommendations: treeShaking.getRecommendations()
       };

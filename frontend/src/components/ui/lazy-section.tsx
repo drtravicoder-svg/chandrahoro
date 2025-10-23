@@ -40,7 +40,7 @@ export function LazySection({
   );
 
   return (
-    <div ref={elementRef} className={className}>
+    <div ref={elementRef as React.RefObject<HTMLDivElement>} className={className}>
       {isVisible ? children : (fallback || defaultFallback)}
     </div>
   );
@@ -70,7 +70,7 @@ export function LazyCard({ children, className = "", options }: LazyCardProps) {
   );
 
   return (
-    <div ref={elementRef} className={className}>
+    <div ref={elementRef as React.RefObject<HTMLDivElement>} className={className}>
       {isVisible ? children : cardSkeleton}
     </div>
   );
@@ -129,7 +129,7 @@ export function LazyTable({
   );
 
   return (
-    <div ref={elementRef} className={className}>
+    <div ref={elementRef as React.RefObject<HTMLDivElement>} className={className}>
       {isVisible ? children : tableSkeleton}
     </div>
   );
@@ -199,7 +199,7 @@ export function LazyChart({
   };
 
   return (
-    <div ref={elementRef} className={className}>
+    <div ref={elementRef as React.RefObject<HTMLDivElement>} className={className}>
       {isVisible ? children : getChartSkeleton()}
     </div>
   );

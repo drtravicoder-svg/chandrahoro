@@ -280,7 +280,8 @@ export function measureCSSPerformance(): {
     }
   });
   
-  const loadTime = performance.getEntriesByType('navigation')[0]?.loadEventEnd || 0;
+  const navEntry = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming;
+  const loadTime = navEntry?.loadEventEnd || 0;
   
   return {
     totalStylesheets: stylesheets.length,

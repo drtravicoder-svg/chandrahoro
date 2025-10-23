@@ -4,7 +4,6 @@ const nextConfig = {
   swcMinify: true,
   poweredByHeader: false, // Remove X-Powered-By header for security
   images: {
-    domains: ['localhost', 'api.joytishdrishti.com'],
     formats: ['image/avif', 'image/webp'],
     dangerouslyAllowSVG: true,
     contentSecurityPolicy: "default-src 'self'; script-src 'none'; sandbox;",
@@ -16,7 +15,7 @@ const nextConfig = {
       {
         protocol: 'http',
         hostname: 'localhost',
-        port: '8000',
+        port: '8001',
       },
     ],
   },
@@ -24,7 +23,7 @@ const nextConfig = {
     return [
       {
         source: '/api/:path*',
-        destination: process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api/:path*',
+        destination: process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8001/api/:path*',
       },
     ];
   },

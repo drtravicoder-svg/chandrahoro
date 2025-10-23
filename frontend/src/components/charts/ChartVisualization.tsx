@@ -112,7 +112,8 @@ export default function ChartVisualization({
             const housePlanets = planetsByHouse[houseNum] || [];
 
             // Position calculations for diamond layout
-            let x, y, textAnchor = 'middle';
+            let x = 200, y = 200;
+            let textAnchor: 'start' | 'middle' | 'end' = 'middle';
 
             switch (houseNum) {
               case 1: x = 200; y = 80; break;
@@ -127,7 +128,6 @@ export default function ChartVisualization({
               case 10: x = 260; y = 200; break;
               case 11: x = 200; y = 260; break;
               case 12: x = 140; y = 200; break;
-              default: x = 200; y = 200;
             }
 
             return (

@@ -54,16 +54,19 @@ export default function DivisionalChartDisplay({
     const houses = Array.from({ length: 12 }, (_, i) => ({
       number: i + 1,
       sign: getSignName(i),
-      cusp_longitude: i * 30
+      cusp_longitude: i * 30,
+      degree_in_sign: 0
     }));
 
     return {
       planets,
       houses,
-      birth_info: { name: '', date: '', time: '', location_name: '' },
+      birth_info: { name: '', date: '', time: '', location_name: '', latitude: 0, longitude: 0, timezone: 'UTC', time_unknown: false },
+      preferences: { ayanamsha: 'Lahiri', house_system: 'Placidus', chart_style: 'north', divisional_charts: [], enable_ai: false },
       ascendant: 0,
       ascendant_sign: getSignName(0),
-      ayanamsha_value: 24
+      ayanamsha_value: 24,
+      calculation_timestamp: new Date().toISOString()
     };
   };
 

@@ -115,7 +115,9 @@ const AshtakavargaDisplay: React.FC<AshtakavargaDisplayProps> = ({ data }) => {
             {data.summary?.strongest_planet || 'N/A'}
           </div>
           <div className="text-xs text-green-600 dark:text-green-300">
-            {(data.summary?.planet_strengths?.[data.summary?.strongest_planet] || 0).toFixed(1)} points
+            {data.summary?.strongest_planet && data.summary?.planet_strengths?.[data.summary.strongest_planet]
+              ? (data.summary.planet_strengths[data.summary.strongest_planet] as number).toFixed(1)
+              : '0'} points
           </div>
         </div>
         
@@ -125,7 +127,9 @@ const AshtakavargaDisplay: React.FC<AshtakavargaDisplayProps> = ({ data }) => {
             {data.summary?.strongest_house || 'N/A'}
           </div>
           <div className="text-xs text-purple-600 dark:text-purple-300">
-            {(data.sarvashtakavarga?.house_points?.[data.summary?.strongest_house - 1] || 0)} points
+            {data.summary?.strongest_house && data.sarvashtakavarga?.house_points
+              ? (data.sarvashtakavarga.house_points[data.summary.strongest_house - 1] || 0)
+              : 0} points
           </div>
         </div>
 

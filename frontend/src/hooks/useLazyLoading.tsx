@@ -146,7 +146,7 @@ export function LazyWrapper({
   const { elementRef, isVisible } = useLazyLoading(options);
 
   return (
-    <div ref={elementRef} className={className}>
+    <div ref={elementRef as React.RefObject<HTMLDivElement>} className={className}>
       {isVisible ? children : fallback}
     </div>
   );
@@ -175,7 +175,7 @@ export function LazyImage({
   const { elementRef, imageSrc, isLoading, hasError } = useLazyImage(src, options);
 
   return (
-    <div ref={elementRef} className={className}>
+    <div ref={elementRef as React.RefObject<HTMLDivElement>} className={className}>
       {hasError ? (
         errorFallback
       ) : imageSrc ? (

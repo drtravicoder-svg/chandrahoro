@@ -97,9 +97,13 @@ class EphemerisCalculator:
         degree_in_sign = sidereal_long % 30
         
         # Determine nakshatra (27 nakshatras, each 13°20')
-        nakshatra_num = int(sidereal_long / (360 / 27))
-        nakshatra_degree = sidereal_long % (360 / 27)
-        pada = int(nakshatra_degree / (360 / 27 / 4)) + 1
+        # Use 1-based indexing (1-27) to match Dasha calculations
+        nakshatra_size = 360 / 27
+        nakshatra_num = int(sidereal_long / nakshatra_size) + 1
+        nakshatra_degree = sidereal_long % nakshatra_size
+        pada = int(nakshatra_degree / (nakshatra_size / 4)) + 1
+        # Ensure pada is in valid range (1-4)
+        pada = max(1, min(4, pada))
         
         # Check retrograde
         retrograde = speed < 0
@@ -165,15 +169,24 @@ class EphemerisCalculator:
         
         return positions
     
-    def calculate_ascendant(self, dt: datetime, latitude: float, longitude: float) -> Dict:
+    def calculate_ascendant(self, dt: datetime, latitude: float, longitude: float, house_system: str = 'Placidus') -> Dict:
         """Calculate ascendant (Lagna)."""
         jd = self.calculate_julian_day(dt)
-        
+
         if SWISSEPH_AVAILABLE:
-            # Calculate houses using Whole Sign system
-            houses = swe.houses(jd, latitude, longitude, b'W')  # 'W' for Whole Sign
+            # House system mapping
+            house_systems = {
+                'Placidus': b'P',
+                'Whole Sign': b'W',
+                'Koch': b'K',
+                'Equal': b'E'
+            }
+            house_code = house_systems.get(house_system, b'P')  # Default to Placidus
+
+            # Calculate houses using specified system
+            houses = swe.houses(jd, latitude, longitude, house_code)
             ascendant_tropical = houses[0][0]  # First house cusp is ascendant
-            
+
             # Get ayanamsha
             ayanamsha_value = swe.get_ayanamsa_ut(jd)
             ascendant_sidereal = (ascendant_tropical - ayanamsha_value) % 360
@@ -205,12 +218,15 @@ def get_sign_name(sign_number: int) -> str:
 
 
 def get_nakshatra_name(nakshatra_number: int) -> str:
-    """Get nakshatra name from number (0-26)."""
+    """Get nakshatra name from number (1-27, 1-based indexing)."""
     nakshatras = [
+        '',  # Placeholder for index 0 (not used)
         'Ashwini', 'Bharani', 'Krittika', 'Rohini', 'Mrigashira', 'Ardra',
         'Punarvasu', 'Pushya', 'Ashlesha', 'Magha', 'Purva Phalguni', 'Uttara Phalguni',
         'Hasta', 'Chitra', 'Swati', 'Vishakha', 'Anuradha', 'Jyeshtha',
         'Mula', 'Purva Ashadha', 'Uttara Ashadha', 'Shravana', 'Dhanishta', 'Shatabhisha',
         'Purva Bhadrapada', 'Uttara Bhadrapada', 'Revati'
     ]
-    return nakshatras[nakshatra_number % 27]
+    # Ensure nakshatra_number is in valid range (1-27)
+    nakshatra_number = ((nakshatra_number - 1) % 27) + 1
+    return nakshatras[nakshatra_number]

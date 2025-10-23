@@ -32,6 +32,8 @@ aioredis==2.0.1
 sqlalchemy==2.0.23
 alembic==1.13.1
 asyncpg==0.29.0  # PostgreSQL async driver
+aiomysql==0.2.0  # MySQL async driver
+pymysql==1.1.0   # MySQL driver for SQLAlchemy
 
 # Environment variables
 python-dotenv==1.0.0
@@ -53,3 +55,4 @@ mypy==1.7.1
 # Security
 passlib[bcrypt]==1.7.4
 python-jose[cryptography]==3.3.0
+email-validator==2.1.0

@@ -87,11 +87,12 @@ async def calculate_chart(request: ChartRequest):
         # Calculate planetary positions
         planet_positions = ephemeris.calculate_all_planets(birth_datetime)
 
-        # Calculate ascendant and houses
+        # Calculate ascendant and houses using the selected house system
         ascendant_data = ephemeris.calculate_ascendant(
             birth_datetime,
             birth_details.latitude,
-            birth_details.longitude
+            birth_details.longitude,
+            house_system=preferences.house_system
         )
 
         house_data = house_calc.calculate_houses(

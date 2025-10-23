@@ -290,59 +290,112 @@ o	Retrogrades and stations
 o	Eclipse dates and visibility
 o	Benefic/malefic conjunctions
 •	Display in timeline format with date + brief interpretation
-3.8 AI-Powered Interpretation (Optional Module)
-3.8.1 LLM Configuration
-Priority: P1 (High, if feature enabled)
-Backend Integration:
-•	Configurable LLM provider selection: 
-o	OpenAI (GPT-4, GPT-4-turbo)
-o	Anthropic (Claude 3 family)
-o	Local models via Ollama
-o	Custom API endpoint
-•	Admin panel for: 
-o	API key management (encrypted storage)
-o	Model selection
-o	Temperature/parameters tuning
-o	Cost tracking per request
-User Controls:
-•	Toggle AI interpretation on/off per session
-•	Display cost estimate before generating (if applicable)
-•	Opt-in consent for data processing
-3.8.2 Narrative Insights Generation
-Priority: P1 (High, if feature enabled)
-Input Context (Sent to LLM):
-•	Full chart data (positions, strengths, yogas) as structured JSON
-•	Selected divisional charts (D1, D9, D10)
-•	Current dasha periods
-•	Active transit influences
-Prompt Engineering:
-•	System prompt: "You are a Vedic astrology expert. Provide insights based strictly on the chart data provided. Cite specific planetary positions, aspects, or yogas for every claim."
-•	User prompt template: "Generate a comprehensive birth chart analysis covering: personality, career, relationships, health predispositions, spiritual inclinations. Reference specific chart elements for each point."
-Output Structure:
-•	Personality Overview: Based on Ascendant, Moon, Sun signs + strong planets
-•	Career & Finances: D10 analysis, 10th house, 2nd/11th lords
-•	Relationships: 7th house, Venus, D9 chart
-•	Life Path & Spirituality: 9th/12th houses, Jupiter, Ketu placements
-•	Current Period Focus: Dasha interpretation + transit overlays
-•	Key Strengths & Challenges: Yoga highlights + afflictions
-Citation Requirements:
-•	Every interpretive statement must reference chart elements
-•	Format: "Strong Mars in 10th house suggests leadership abilities..."
-•	Avoid generic statements without chart grounding
-3.8.3 Q&A Assistant
-Priority: P1 (High, if feature enabled)
-Functionality:
-•	Chat interface for user questions about their chart
-•	Examples: "When is a good time to start a business?", "Why am I experiencing career challenges?", "What does my D9 say about marriage?"
-Grounding Mechanism:
-•	Include full chart JSON in every message context
-•	Retrieve relevant chart sections based on query
-•	LLM must cite specific positions/yogas in answers
-•	Fallback: "I cannot determine this from the chart data alone."
-Constraints:
-•	No predictions about death, severe health issues, or unethical outcomes
-•	Disclaimer: "AI-generated interpretations are for informational purposes only"
-•	Rate limiting: 10 queries per session, 100 per day per user
+3.8 AI-Powered Interpretation System
+3.8.1 LLM Configuration & Provider Management
+Priority: P0 (Critical for AI features)
+Multi-Provider Architecture:
+•	Primary Provider: Anthropic Claude 3.5 Sonnet (better safety, citations)
+•	Secondary Provider: OpenAI GPT-4 Turbo (fallback, comparison)
+•	Future: Local LLM via Ollama (privacy-focused deployment)
+•	Custom API endpoint support for enterprise deployments
+Backend Configuration:
+•	Environment-based provider selection with runtime switching
+•	Encrypted API key storage using Fernet symmetric encryption
+•	Model parameter tuning (temperature: 0.3, max_tokens: 4000)
+•	Request/response logging for quality monitoring
+•	Cost tracking per request with daily/monthly limits
+User Controls & Consent:
+•	Explicit AI feature opt-in during chart generation
+•	Cost estimate display before generation (token count × rate)
+•	Data processing consent with clear privacy policy
+•	Ability to disable AI features per session
+•	Export AI interpretations separately from chart data
+3.8.2 Comprehensive Chart Interpretation
+Priority: P0 (Critical for AI features)
+Input Context Preparation:
+•	Complete chart JSON including: planetary positions, houses, divisional charts
+•	Calculated strengths: Shadbala scores, Ashtakavarga points
+•	Detected yogas with formation details and strength assessments
+•	Current dasha periods (Maha/Antar/Pratyantardasha) with dates
+•	Active transits and upcoming significant planetary movements
+•	Birth details (anonymized: location → coordinates, name → "native")
+Prompt Engineering Strategy:
+•	System Prompt: Vedic astrology expert following BPHS principles
+•	Context Injection: Chart data as structured JSON in system message
+•	Output Format: Markdown with required sections and citation format
+•	Safety Instructions: Ethical boundaries, no harmful predictions
+•	Quality Requirements: Minimum 15 citations, 2000+ words
+Structured Output Sections:
+1.	Personality & Character (400-500 words)
+   - Ascendant analysis with lord placement and aspects
+   - Moon sign and nakshatra for emotional nature
+   - Sun placement for soul purpose and ego expression
+   - Strongest planet by Shadbala influencing temperament
+   - Key personality yogas (Gaja Kesari, Pancha Mahapurusha, etc.)
+2.	Career & Professional Life (400-500 words)
+   - 10th house analysis: lord, occupants, aspects
+   - D10 (Dashamsha) chart insights for career direction
+   - 2nd house (earned wealth) and 11th house (gains) analysis
+   - Relevant career yogas (Raja Yoga, Dhana Yoga formations)
+   - Professional timing based on current dasha periods
+3.	Relationships & Marriage (350-400 words)
+   - 7th house comprehensive analysis
+   - Venus placement and dignity for relationship patterns
+   - D9 (Navamsha) chart analysis for marriage prospects
+   - Marriage timing indicators and favorable periods
+   - Partnership compatibility factors and challenges
+4.	Spiritual Path & Life Purpose (300-350 words)
+   - 9th house (dharma) and 12th house (moksha) analysis
+   - Jupiter placement for wisdom and spiritual inclinations
+   - Ketu placement for past-life karma and detachment
+   - Spiritual yogas if present (Pravrajya, Moksha yogas)
+   - Recommended spiritual practices based on chart
+5.	Current Life Phase Analysis (350-400 words)
+   - Active Mahadasha/Antardasha effects and themes
+   - Activated yogas during current period
+   - Significant transits (Sade Sati, Jupiter transits, eclipses)
+   - Monthly forecast for next 6 months
+   - Timing recommendations for major decisions
+6.	Key Strengths & Growth Areas (300-350 words)
+   - 5 major strengths with specific chart citations
+   - 5 areas for conscious development and growth
+   - Actionable recommendations and remedial measures
+   - Gemstone/mantra suggestions based on weak planets
+Citation Requirements & Quality Standards:
+•	Format: "[Interpretation] (Specific chart element with house/sign/aspect)"
+•	Example: "Leadership potential is strong (Sun exalted in Aries in 10th house, aspected by Jupiter from 6th house, forming Budha-Aditya Yoga with Mercury)"
+•	Minimum 15 citations per interpretation
+•	No generic statements without chart evidence
+•	Cross-reference multiple chart factors for each claim
+3.8.3 Interactive Q&A Assistant
+Priority: P1 (High for user engagement)
+Chat Interface Functionality:
+•	Contextual question answering about specific chart elements
+•	Session-based conversation history (5 message context)
+•	Suggested questions based on chart highlights
+•	Real-time typing indicators and response streaming
+Question Categories & Examples:
+•	Timing Questions: "When should I start a business?", "When will I get married?"
+•	Explanatory Questions: "Why am I facing career challenges?", "What does my Moon in 8th house mean?"
+•	Comparative Questions: "Should I focus on career or business?", "Is this a good time for investment?"
+•	Yoga Questions: "What is Gaja Kesari Yoga in my chart?", "How strong is my Raja Yoga?"
+Grounding & Context Management:
+•	Full chart JSON included in every API call
+•	Question classification to retrieve relevant chart sections
+•	Mandatory chart element citations in all responses
+•	Fallback responses for questions outside chart scope
+•	Context window management for long conversations
+Response Quality Controls:
+•	150-300 word responses (concise but comprehensive)
+•	Specific chart references in every answer
+•	Acknowledgment of limitations when data insufficient
+•	Redirect to human astrologer for complex interpretations
+Rate Limiting & Usage Controls:
+•	Free Tier: 10 questions per month
+•	Premium Tier: 100 questions per month
+•	Daily limit: 20 questions to prevent abuse
+•	Session limit: 10 consecutive questions
+•	Cool-down period: 30 seconds between questions
 3.9 Export & Sharing
 3.9.1 PDF Report Generation
 Priority: P0 (Critical)
@@ -461,14 +514,31 @@ POST /api/chart/export/pdf
 •	Input: Chart ID or birth details
 •	Output: PDF byte stream
 •	Background task: Queue for heavy reports
-POST /api/ai/interpret
-•	Input: Chart JSON + user prompt (optional)
-•	Output: AI-generated narrative
-•	Rate limit: 10 req/hour per user
-POST /api/ai/chat
-•	Input: Chart context + user question
-•	Output: Contextual answer
-•	Maintains conversation history (5 messages)
+POST /api/v1/ai/interpret
+•	Input: Chart JSON + interpretation preferences
+•	Output: Structured AI interpretation with sections
+•	Rate limit: 10 req/day per user (free), unlimited (premium)
+•	Response time: 15-30 seconds
+•	Token usage: ~15,000 tokens per interpretation
+POST /api/v1/ai/chat
+•	Input: Chart context + user question + conversation history
+•	Output: Contextual answer with chart citations
+•	Rate limit: 20 req/day per user (free), 100 (premium)
+•	Response time: 5-10 seconds
+•	Token usage: ~3,000 tokens per question
+POST /api/v1/ai/feedback
+•	Input: Interpretation ID + feedback (positive/negative) + optional comments
+•	Output: Feedback recorded confirmation
+•	Purpose: Quality improvement and model fine-tuning
+GET /api/v1/ai/usage
+•	Output: User's AI usage statistics (tokens, requests, costs)
+•	Rate limit: 100 req/hour
+•	Purpose: Cost tracking and usage monitoring
+POST /api/v1/ai/regenerate
+•	Input: Chart JSON + section to regenerate (optional)
+•	Output: New AI interpretation for specified section or full chart
+•	Rate limit: 5 req/day per user
+•	Purpose: Allow users to get alternative interpretations
 GET /api/locations/search?q={query}
 •	Input: City name or zip code
 •	Output: List of matching locations with coordinates

@@ -105,8 +105,9 @@ class PerformanceMonitor {
       const navigationObserver = new PerformanceObserver((list) => {
         for (const entry of list.getEntries()) {
           const navEntry = entry as PerformanceNavigationTiming;
-          this.updateMetric('domContentLoaded', navEntry.domContentLoadedEventEnd - navEntry.navigationStart);
-          this.updateMetric('loadComplete', navEntry.loadEventEnd - navEntry.navigationStart);
+          const navigationStart = (navEntry as any).navigationStart || 0;
+          this.updateMetric('domContentLoaded', navEntry.domContentLoadedEventEnd - navigationStart);
+          this.updateMetric('loadComplete', navEntry.loadEventEnd - navigationStart);
         }
       });
       navigationObserver.observe({ entryTypes: ['navigation'] });

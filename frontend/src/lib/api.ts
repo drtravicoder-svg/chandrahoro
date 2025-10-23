@@ -173,7 +173,7 @@ class ApiClient {
   }
 
   async downloadChartPDF(request: ChartRequest): Promise<Blob> {
-    const response = await fetch(`${this.baseURL}/api/v1/chart/export/pdf`, {
+    const response = await fetch(`${this.baseUrl}/api/v1/chart/export/pdf`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -190,7 +190,7 @@ class ApiClient {
 
   async downloadChartImage(request: ChartRequest, format: 'png' | 'svg' = 'png'): Promise<Blob> {
     const endpoint = format === 'png' ? '/api/v1/chart/export/png' : '/api/v1/chart/export/svg';
-    const response = await fetch(`${this.baseURL}${endpoint}`, {
+    const response = await fetch(`${this.baseUrl}${endpoint}`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',

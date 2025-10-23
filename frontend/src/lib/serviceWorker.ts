@@ -114,7 +114,9 @@ export async function sendMessageToServiceWorker(message: any): Promise<any> {
       }
     };
 
-    registration.active.postMessage(message, [messageChannel.port2]);
+    if (registration.active) {
+      registration.active.postMessage(message, [messageChannel.port2]);
+    }
   });
 }
 

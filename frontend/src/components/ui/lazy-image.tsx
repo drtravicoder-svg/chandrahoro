@@ -62,7 +62,7 @@ export function LazyImage({
   };
 
   return (
-    <div ref={elementRef} className={className}>
+    <div ref={elementRef as React.RefObject<HTMLDivElement>} className={className}>
       {hasError ? (
         errorFallback || defaultErrorFallback
       ) : imageSrc ? (
@@ -154,8 +154,8 @@ export function LazyBackgroundImage({
   };
 
   return (
-    <div 
-      ref={elementRef} 
+    <div
+      ref={elementRef as React.RefObject<HTMLDivElement>}
       className={`relative ${fallbackColor} ${className}`}
       style={imageSrc && imageLoaded ? { 
         backgroundImage: `url(${imageSrc})`,

@@ -4,6 +4,10 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button';
 import { ArrowLeft, Calendar, MapPin, Clock } from 'lucide-react';
 import Link from 'next/link';
+import Head from 'next/head';
+import { MainNav } from '@/components/MainNav';
+import { Footer } from '@/components/Footer';
+import { SaffronButton } from '@/components/SaffronButton';
 
 interface BirthDetails {
   name: string;
@@ -99,56 +103,73 @@ const SharedChartPage: React.FC = () => {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 dark:from-gray-900 dark:to-gray-800 flex items-center justify-center">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
-          <p className="text-gray-600 dark:text-gray-400">Loading shared chart...</p>
+      <>
+        <Head>
+          <title>Loading Shared Chart - ChandraHoro</title>
+        </Head>
+        <div className="min-h-screen bg-gradient-to-b from-sand to-offwhite dark:from-ink-80 dark:to-charcoal flex items-center justify-center">
+          <div className="text-center">
+            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-saffron-500 mx-auto mb-4"></div>
+            <p className="text-gray-600 dark:text-gray-400">Loading shared chart...</p>
+          </div>
         </div>
-      </div>
+      </>
     );
   }
 
   if (error) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 dark:from-gray-900 dark:to-gray-800 flex items-center justify-center">
-        <div className="max-w-md mx-auto p-6">
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-red-600">Error Loading Chart</CardTitle>
-              <CardDescription>{error}</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-4">
-                <p className="text-sm text-gray-600 dark:text-gray-400">
-                  The shared chart link appears to be invalid or corrupted. Please check the URL and try again.
-                </p>
-                <Link href="/">
-                  <Button className="w-full">
-                    <ArrowLeft size={16} className="mr-2" />
-                    Go to Homepage
-                  </Button>
-                </Link>
-              </div>
-            </CardContent>
-          </Card>
+      <>
+        <Head>
+          <title>Error - ChandraHoro</title>
+        </Head>
+        <div className="min-h-screen bg-gradient-to-b from-sand to-offwhite dark:from-ink-80 dark:to-charcoal flex items-center justify-center">
+          <div className="max-w-md mx-auto p-6">
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-red-600">Error Loading Chart</CardTitle>
+                <CardDescription>{error}</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-4">
+                  <p className="text-sm text-gray-600 dark:text-gray-400">
+                    The shared chart link appears to be invalid or corrupted. Please check the URL and try again.
+                  </p>
+                  <Link href="/">
+                    <SaffronButton className="w-full">
+                      <ArrowLeft size={16} className="mr-2" />
+                      Go to Homepage
+                    </SaffronButton>
+                  </Link>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
         </div>
-      </div>
+      </>
     );
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 dark:from-gray-900 dark:to-gray-800">
-      <div className="container mx-auto px-4 py-8">
-        <div className="max-w-2xl mx-auto">
-          {/* Header */}
-          <div className="text-center mb-8">
-            <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-2">
-              Shared Vedic Chart
-            </h1>
-            <p className="text-gray-600 dark:text-gray-400">
-              Someone has shared their Vedic astrology chart with you
-            </p>
-          </div>
+    <>
+      <Head>
+        <title>Shared Chart - Chandrahoro</title>
+        <meta name="description" content="View a shared Vedic astrology chart" />
+      </Head>
+      <div className="min-h-screen bg-gradient-to-b from-sand to-offwhite dark:from-ink-80 dark:to-charcoal">
+        <MainNav />
+
+        <div className="container mx-auto px-4 py-12 md:py-16">
+          <div className="max-w-2xl mx-auto">
+            {/* Header */}
+            <div className="text-center mb-8">
+              <h1 className="font-poppins text-3xl font-bold text-charcoal dark:text-white mb-2">
+                Shared Vedic Chart
+              </h1>
+              <p className="text-gray-600 dark:text-gray-400">
+                Someone has shared their Vedic astrology chart with you
+              </p>
+            </div>
 
           {/* Chart Details Card */}
           <Card className="mb-8">
@@ -209,26 +230,27 @@ const SharedChartPage: React.FC = () => {
 
           {/* Action Buttons */}
           <div className="space-y-4">
-            <Button 
+            <SaffronButton
               onClick={generateChart}
-              className="w-full bg-blue-600 hover:bg-blue-700 text-white py-3"
+              variant="primary"
               size="lg"
+              className="w-full"
             >
               Generate Vedic Chart
-            </Button>
-            
-            <div className="flex space-x-4">
+            </SaffronButton>
+
+            <div className="flex gap-4">
               <Link href="/" className="flex-1">
-                <Button variant="outline" className="w-full">
+                <SaffronButton variant="outline" className="w-full">
                   <ArrowLeft size={16} className="mr-2" />
                   Go to Homepage
-                </Button>
+                </SaffronButton>
               </Link>
-              
+
               <Link href="/" className="flex-1">
-                <Button variant="outline" className="w-full">
+                <SaffronButton variant="outline" className="w-full">
                   Create New Chart
-                </Button>
+                </SaffronButton>
               </Link>
             </div>
           </div>
@@ -243,8 +265,10 @@ const SharedChartPage: React.FC = () => {
             </p>
           </div>
         </div>
+
+        <Footer />
       </div>
-    </div>
+    </>
   );
 };
 

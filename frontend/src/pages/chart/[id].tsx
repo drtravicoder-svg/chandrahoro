@@ -6,6 +6,9 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { NorthIndianChart } from '@/components/charts/NorthIndianChart';
 import { DashaTimeline } from '@/components/features/DashaTimeline';
+import { MainNav } from '@/components/MainNav';
+import { Footer } from '@/components/Footer';
+import { SaffronButton } from '@/components/SaffronButton';
 
 export default function ChartPage() {
   const router = useRouter();
@@ -99,27 +102,29 @@ export default function ChartPage() {
   return (
     <>
       <Head>
-        <title>Chart {id} - Vempati - JoytishDrishti</title>
+        <title>Chart {id} - ChandraHoro Vedic Astrology</title>
         <meta name="description" content="Vedic horoscope chart analysis" />
       </Head>
 
-      <main className="min-h-screen bg-gradient-to-b from-background to-muted">
+      <main className="min-h-screen bg-gradient-to-b from-sand to-offwhite dark:from-ink-80 dark:to-charcoal">
+        <MainNav />
+
         {/* Header */}
-        <header className="border-b bg-background/95 backdrop-blur">
-          <div className="container mx-auto px-4 py-4 flex items-center justify-between">
-            <Button variant="ghost" onClick={() => router.push('/')}>
+        <header className="border-b border-saffron-200 dark:border-saffron-900/30 bg-white/50 dark:bg-charcoal/50 backdrop-blur">
+          <div className="container mx-auto px-4 py-4 flex items-center justify-between gap-4">
+            <SaffronButton variant="ghost" size="sm" onClick={() => router.push('/')}>
               <ArrowLeft className="h-4 w-4 mr-2" />
               Back to Home
-            </Button>
+            </SaffronButton>
             <div className="flex gap-2">
-              <Button variant="outline" size="sm">
+              <SaffronButton variant="outline" size="sm">
                 <Share2 className="h-4 w-4 mr-2" />
                 Share
-              </Button>
-              <Button size="sm">
+              </SaffronButton>
+              <SaffronButton size="sm">
                 <Download className="h-4 w-4 mr-2" />
                 Export PDF
-              </Button>
+              </SaffronButton>
             </div>
           </div>
         </header>
@@ -243,6 +248,8 @@ export default function ChartPage() {
             </div>
           </div>
         </div>
+
+        <Footer />
       </main>
     </>
   );

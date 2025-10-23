@@ -110,6 +110,43 @@ class VimshottariDasha:
 
         return ruling_planet, balance
 
+    def get_dasha_at_date(self, birth_date: datetime, target_date: datetime) -> Dict[str, str]:
+        """
+        Get the Mahadasha and Antardasha at a specific date.
+
+        Args:
+            birth_date: Birth date
+            target_date: Target date to find dasha for
+
+        Returns:
+            Dictionary with 'mahadasha' and 'antardasha' keys
+        """
+        # For now, return a simplified version
+        # In a full implementation, this would calculate based on actual dasha periods
+        days_since_birth = (target_date - birth_date).days
+        years_since_birth = days_since_birth / 365.25
+
+        # Find which mahadasha we're in (simplified)
+        total_years = 0
+        current_mahadasha = None
+        for planet in self.DASHA_SEQUENCE:
+            period = self.DASHA_PERIODS[planet]
+            if total_years + period > years_since_birth:
+                current_mahadasha = planet
+                break
+            total_years += period
+
+        if not current_mahadasha:
+            current_mahadasha = self.DASHA_SEQUENCE[0]
+
+        # Find antardasha (simplified)
+        current_antardasha = self.DASHA_SEQUENCE[0]
+
+        return {
+            "mahadasha": current_mahadasha,
+            "antardasha": current_antardasha,
+        }
+
     def calculate_mahadasha_sequence(self, birth_date: datetime, moon_longitude: float,
                                    years_ahead: int = 120) -> List[Dict]:
         """

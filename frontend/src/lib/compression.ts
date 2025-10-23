@@ -45,8 +45,8 @@ export async function decompressString(compressedData: Uint8Array): Promise<stri
   const stream = new DecompressionStream('gzip');
   const writer = stream.writable.getWriter();
   const reader = stream.readable.getReader();
-  
-  writer.write(compressedData);
+
+  writer.write(compressedData as BufferSource);
   writer.close();
   
   const chunks: Uint8Array[] = [];

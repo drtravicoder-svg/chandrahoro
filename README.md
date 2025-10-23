@@ -1,4 +1,4 @@
-# Chandrahoro - Vedic Horoscope Chart Pack Application
+# ChandraHoro - Vedic Horoscope Chart Pack Application
 
 <div align="center">
 

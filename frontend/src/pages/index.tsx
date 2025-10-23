@@ -1,13 +1,16 @@
 import React, { useState, useCallback } from 'react';
 import Head from 'next/head';
 import { useRouter } from 'next/router';
-import { Star, Sun, Sparkles } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Zap, BarChart3, Sparkles } from 'lucide-react';
 import BirthDetailsForm from '@/components/forms/BirthDetailsForm';
 import { LoadingSpinner } from '@/components/ui/loading';
 import { ErrorAlert } from '@/components/ui/error-alert';
 import { BirthDetails, ChartPreferences, ChartData, apiClient } from '@/lib/api';
+import { MainNav } from '@/components/MainNav';
+import { Footer } from '@/components/Footer';
+import { FeatureCard } from '@/components/FeatureCard';
+import { SaffronButton } from '@/components/SaffronButton';
+import Link from 'next/link';
 
 export default function Home() {
   const router = useRouter();
@@ -61,103 +64,79 @@ export default function Home() {
   return (
     <>
       <Head>
-        <title>Vedic Horoscope Chart Pack - Professional Astrology Charts</title>
-        <meta name="description" content="Generate professional Vedic astrology charts with Swiss Ephemeris calculations." />
+        <title>Generate Your Chart - ChandraHoro Vedic Astrology</title>
+        <meta name="description" content="Generate your personalized Vedic astrology birth chart with accurate calculations and AI-powered insights." />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
       </Head>
 
-      <div className="min-h-screen bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-50">
-        {/* Header */}
-        <header className="bg-white/80 backdrop-blur-sm border-b border-gray-200">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
-            <div className="flex items-center space-x-3">
-              <div className="p-2 bg-gradient-to-br from-blue-600 to-purple-600 rounded-lg">
-                <Star className="h-6 w-6 text-white" />
-              </div>
-              <div>
-                <h1 className="text-xl font-bold text-gray-900">Vedic Horoscope Chart Pack</h1>
-                <p className="text-sm text-gray-600">Professional Astrology Software</p>
-              </div>
-            </div>
-          </div>
-        </header>
+      <div className="min-h-screen bg-gradient-to-b from-sand to-offwhite dark:from-ink-80 dark:to-charcoal">
+        <MainNav />
 
         {/* Main Content */}
-        <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-          {/* Feature Highlights */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-            <Card className="border-0 shadow-md bg-white/70 backdrop-blur-sm">
-              <CardContent className="p-6">
-                <div className="flex items-center space-x-3 mb-3">
-                  <div className="p-2 bg-blue-100 rounded-lg">
-                    <Star className="h-6 w-6 text-blue-600" />
-                  </div>
-                  <h3 className="font-semibold text-gray-900">Swiss Ephemeris</h3>
-                </div>
-                <p className="text-sm text-gray-600">
-                  Precise astronomical calculations using the industry-standard Swiss Ephemeris library
-                </p>
-              </CardContent>
-            </Card>
-
-            <Card className="border-0 shadow-md bg-white/70 backdrop-blur-sm">
-              <CardContent className="p-6">
-                <div className="flex items-center space-x-3 mb-3">
-                  <div className="p-2 bg-yellow-100 rounded-lg">
-                    <Sun className="h-6 w-6 text-yellow-600" />
-                  </div>
-                  <h3 className="font-semibold text-gray-900">Multiple Formats</h3>
-                </div>
-                <p className="text-sm text-gray-600">
-                  Export your charts in PDF, PNG, and SVG formats for printing and sharing
-                </p>
-              </CardContent>
-            </Card>
-
-            <Card className="border-0 shadow-md bg-white/70 backdrop-blur-sm">
-              <CardContent className="p-6">
-                <div className="flex items-center space-x-3 mb-3">
-                  <div className="p-2 bg-purple-100 rounded-lg">
-                    <Sparkles className="h-6 w-6 text-purple-600" />
-                  </div>
-                  <h3 className="font-semibold text-gray-900">Advanced Analysis</h3>
-                </div>
-                <p className="text-sm text-gray-600">
-                  Comprehensive yogas, dashas, planetary strengths, and astrological insights
-                </p>
-              </CardContent>
-            </Card>
+        <main className="container mx-auto px-4 py-8 md:py-10">
+          {/* Page Header */}
+          <div className="mb-8 text-center">
+            <h1 className="font-poppins text-4xl md:text-5xl font-bold text-charcoal dark:text-white mb-4">
+              Generate Your <span className="text-saffron-500 dark:text-saffron-400">Birth Chart</span>
+            </h1>
+            <p className="text-lg text-gray-600 dark:text-gray-300 max-w-2xl mx-auto">
+              Enter your birth details to generate an accurate Vedic astrology chart with planetary positions, dashas, and AI-powered insights.
+            </p>
           </div>
 
-          {/* Birth Details Form */}
-          {error && (
-            <ErrorAlert
-              message={error}
-              type="error"
-              className="mb-6"
-            />
-          )}
+          {/* Two Column Layout: Features Left, Form Right */}
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 lg:gap-2">
+            {/* Left Column: Feature Cards (Vertical Stack) */}
+            <div className="lg:col-span-1 flex flex-col gap-2">
+              <FeatureCard
+                icon={
+                  <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
+                  </svg>
+                }
+                title="Accurate Calculations"
+                description="Swiss Ephemeris-powered calculations aligned with Astrogyan.com for precise planetary positions."
+              />
+              <FeatureCard
+                icon={
+                  <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+                  </svg>
+                }
+                title="Divisional Charts"
+                description="Explore D1, D9 (Navamsa), D10 (Dasamsa), and 60+ divisional charts for deeper analysis."
+              />
+              <FeatureCard
+                icon={
+                  <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                  </svg>
+                }
+                title="AI Interpretations"
+                description="Get comprehensive chart interpretations powered by advanced AI with multi-provider LLM support."
+              />
+            </div>
 
-          <BirthDetailsForm
-            onSubmit={handleChartGeneration}
-            isLoading={isGenerating}
-            error={error}
-          />
-        </main>
+            {/* Right Column: Birth Details Form */}
+            <div className="lg:col-span-2">
+              {error && (
+                <ErrorAlert
+                  message={error}
+                  type="error"
+                  className="mb-6"
+                />
+              )}
 
-        {/* Footer */}
-        <footer className="bg-white/80 backdrop-blur-sm border-t border-gray-200 mt-16">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-            <div className="text-center text-gray-600">
-              <p className="text-sm">
-                Powered by Swiss Ephemeris • Built with precision and care for Vedic astrology
-              </p>
-              <p className="text-xs mt-2">
-                Backend API: <a href="http://localhost:8001" className="text-blue-600 hover:underline">http://localhost:8001</a>
-              </p>
+              <BirthDetailsForm
+                onSubmit={handleChartGeneration}
+                isLoading={isGenerating}
+                error={error || undefined}
+              />
             </div>
           </div>
-        </footer>
+        </main>
+
+        <Footer />
       </div>
     </>
   );

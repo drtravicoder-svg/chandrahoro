@@ -185,121 +185,121 @@ export default function BirthDetailsForm({
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="space-y-6">
+        <form onSubmit={handleSubmit} className="space-y-4">
           <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-            <TabsList className="grid w-full grid-cols-3 gap-1 bg-gray-100 p-1 rounded-lg">
-              <TabsTrigger value="basic" className="flex-1 text-sm font-medium">Basic Info</TabsTrigger>
-              <TabsTrigger value="location" className="flex-1 text-sm font-medium">Location</TabsTrigger>
-              <TabsTrigger value="preferences" className="flex-1 text-sm font-medium">Preferences</TabsTrigger>
+            <TabsList className="grid w-full grid-cols-2 gap-1 bg-gray-100 p-1 rounded-lg">
+              <TabsTrigger value="basic" className="flex-1 text-xs font-medium">Basic Info</TabsTrigger>
+              <TabsTrigger value="preferences" className="flex-1 text-xs font-medium">Preferences</TabsTrigger>
             </TabsList>
 
-            <TabsContent value="basic" className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="name" className="flex items-center gap-2">
-                  <User className="h-4 w-4" />
-                  Full Name
-                </Label>
-                <Input
-                  id="name"
-                  type="text"
-                  value={formData.name}
-                  onChange={(e) => handleInputChange('name', e.target.value)}
-                  placeholder="Enter your full name"
-                  className={validationErrors.name ? 'border-red-500' : ''}
-                />
-                {validationErrors.name && (
-                  <p className="text-sm text-red-500">{validationErrors.name}</p>
-                )}
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="date" className="flex items-center gap-2">
-                  <Calendar className="h-4 w-4" />
-                  Birth Date
-                </Label>
-                <Input
-                  id="date"
-                  type="date"
-                  value={formData.date}
-                  onChange={(e) => handleInputChange('date', e.target.value)}
-                  className={validationErrors.date ? 'border-red-500' : ''}
-                />
-                {validationErrors.date && (
-                  <p className="text-sm text-red-500">{validationErrors.date}</p>
-                )}
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="time" className="flex items-center gap-2">
-                  <Clock className="h-4 w-4" />
-                  Birth Time
-                </Label>
-                <div className="space-y-2">
+            {/* Fixed height container for all tab content to prevent page jumping */}
+            <div className="h-80 overflow-y-auto">
+              <TabsContent value="basic" className="space-y-3 mt-3 pr-2">
+                <div className="space-y-1.5">
+                  <Label htmlFor="name" className="flex items-center gap-2 text-sm">
+                    <User className="h-4 w-4" />
+                    Full Name
+                  </Label>
                   <Input
-                    id="time"
-                    type="time"
-                    value={formData.time}
-                    onChange={(e) => handleInputChange('time', e.target.value)}
-                    disabled={formData.time_unknown}
-                    className={validationErrors.time ? 'border-red-500' : ''}
+                    id="name"
+                    type="text"
+                    value={formData.name}
+                    onChange={(e) => handleInputChange('name', e.target.value)}
+                    placeholder="Enter your full name"
+                    className={validationErrors.name ? 'border-red-500' : ''}
                   />
-                  <div className="flex items-center space-x-2">
-                    <Checkbox
-                      id="time-unknown"
-                      checked={formData.time_unknown}
-                      onCheckedChange={handleTimeUnknownChange}
-                    />
-                    <Label htmlFor="time-unknown" className="text-sm">
-                      Time unknown (will use 12:00 PM)
-                    </Label>
-                  </div>
+                  {validationErrors.name && (
+                    <p className="text-sm text-red-500">{validationErrors.name}</p>
+                  )}
                 </div>
-                {validationErrors.time && (
-                  <p className="text-sm text-red-500">{validationErrors.time}</p>
-                )}
-              </div>
-            </TabsContent>
 
-            <TabsContent value="location" className="space-y-4">
-              <div className="space-y-2">
-                <Label className="flex items-center gap-2">
-                  <MapPin className="h-4 w-4" />
-                  Birth Location
-                </Label>
-                <LocationSearch
-                  value={formData.location_name}
-                  onLocationSelect={handleLocationSelect}
-                  placeholder="Search for city, state, country..."
-                  className={validationErrors.location ? 'border-red-500' : ''}
-                />
-                {validationErrors.location && (
-                  <p className="text-sm text-red-500">{validationErrors.location}</p>
-                )}
-                {formData.location_name && (
-                  <div className="text-sm text-gray-600 bg-gray-50 p-2 rounded">
-                    <p><strong>Selected:</strong> {formData.location_name}</p>
-                    <p><strong>Coordinates:</strong> {formData.latitude.toFixed(4)}, {formData.longitude.toFixed(4)}</p>
-                    <p><strong>Timezone:</strong> {formData.timezone}</p>
+                <div className="space-y-1.5">
+                  <Label htmlFor="date" className="flex items-center gap-2 text-sm">
+                    <Calendar className="h-4 w-4" />
+                    Birth Date
+                  </Label>
+                  <Input
+                    id="date"
+                    type="date"
+                    value={formData.date}
+                    onChange={(e) => handleInputChange('date', e.target.value)}
+                    className={validationErrors.date ? 'border-red-500' : ''}
+                  />
+                  {validationErrors.date && (
+                    <p className="text-sm text-red-500">{validationErrors.date}</p>
+                  )}
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="time" className="flex items-center gap-2 text-sm">
+                    <Clock className="h-4 w-4" />
+                    Birth Time
+                  </Label>
+                  <div className="space-y-1.5">
+                    <Input
+                      id="time"
+                      type="time"
+                      value={formData.time}
+                      onChange={(e) => handleInputChange('time', e.target.value)}
+                      disabled={formData.time_unknown}
+                      className={validationErrors.time ? 'border-red-500' : ''}
+                    />
+                    <div className="flex items-center space-x-2">
+                      <Checkbox
+                        id="time-unknown"
+                        checked={formData.time_unknown}
+                        onCheckedChange={handleTimeUnknownChange}
+                      />
+                      <Label htmlFor="time-unknown" className="text-sm">
+                        Time unknown (will use 12:00 PM)
+                      </Label>
+                    </div>
                   </div>
-                )}
-              </div>
-            </TabsContent>
+                  {validationErrors.time && (
+                    <p className="text-sm text-red-500">{validationErrors.time}</p>
+                  )}
+                </div>
 
-            <TabsContent value="preferences" className="space-y-4">
-              <div className="space-y-2">
-                <Label className="flex items-center gap-2">
-                  <Settings className="h-4 w-4" />
-                  Chart Preferences
-                </Label>
-                <PreferencesPanel
-                  preferences={preferences}
-                  onPreferencesChange={setPreferences}
-                />
-              </div>
-            </TabsContent>
+                <div className="space-y-1.5">
+                  <Label className="flex items-center gap-2 text-sm">
+                    <MapPin className="h-4 w-4" />
+                    Birth Location
+                  </Label>
+                  <LocationSearch
+                    value={formData.location_name}
+                    onLocationSelect={handleLocationSelect}
+                    placeholder="Search for city, state, country..."
+                    className={validationErrors.location ? 'border-red-500' : ''}
+                  />
+                  {validationErrors.location && (
+                    <p className="text-sm text-red-500">{validationErrors.location}</p>
+                  )}
+                  {formData.location_name && (
+                    <div className="text-sm text-gray-600 bg-gray-50 p-2 rounded">
+                      <p><strong>Selected:</strong> {formData.location_name}</p>
+                      <p><strong>Coordinates:</strong> {formData.latitude.toFixed(4)}, {formData.longitude.toFixed(4)}</p>
+                      <p><strong>Timezone:</strong> {formData.timezone}</p>
+                    </div>
+                  )}
+                </div>
+              </TabsContent>
+
+              <TabsContent value="preferences" className="space-y-3 mt-3 pr-2">
+                <div className="space-y-1.5">
+                  <Label className="flex items-center gap-2 text-sm">
+                    <Settings className="h-4 w-4" />
+                    Chart Preferences
+                  </Label>
+                  <PreferencesPanel
+                    preferences={preferences}
+                    onPreferencesChange={setPreferences}
+                  />
+                </div>
+              </TabsContent>
+            </div>
           </Tabs>
 
-          <div className="flex justify-between items-center pt-6 border-t">
+          <div className="flex justify-between items-center pt-3 border-t">
             <Button
               type="button"
               variant="outline"

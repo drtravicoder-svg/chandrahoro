@@ -122,7 +122,7 @@ const ShareableLink: React.FC<ShareableLinkProps> = ({ chartData, className = ''
         </Button>
 
         {/* Native Share Button (mobile) */}
-        {navigator.share && (
+        {typeof navigator !== 'undefined' && 'share' in navigator && (
           <Button
             variant="outline"
             size="sm"

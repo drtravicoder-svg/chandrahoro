@@ -257,28 +257,29 @@ export const ChartError: React.FC<{
   onEditDetails?: () => void;
 }> = ({ message, onRetry, onEditDetails }) => {
   return (
-    <ErrorAlert
-      title="Chart Generation Failed"
-      message={message}
-      type="error"
-      onRetry={onRetry}
-      showRetry={!!onRetry}
-      suggestions={[
-        'Verify birth date and time are correct',
-        'Check that the location is properly selected',
-        'Ensure all required fields are filled',
-        'Try a different time if birth time is uncertain'
-      ]}
-      className="mx-4 my-6"
-    >
+    <>
+      <ErrorAlert
+        title="Chart Generation Failed"
+        message={message}
+        type="error"
+        onRetry={onRetry}
+        showRetry={!!onRetry}
+        suggestions={[
+          'Verify birth date and time are correct',
+          'Check that the location is properly selected',
+          'Ensure all required fields are filled',
+          'Try a different time if birth time is uncertain'
+        ]}
+        className="mx-4 my-6"
+      />
       {onEditDetails && (
-        <div className="mt-4">
+        <div className="mt-4 mx-4">
           <Button onClick={onEditDetails} variant="outline" className="w-full">
             Edit Birth Details
           </Button>
         </div>
       )}
-    </ErrorAlert>
+    </>
   );
 };
 

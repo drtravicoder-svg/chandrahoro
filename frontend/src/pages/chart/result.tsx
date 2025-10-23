@@ -5,6 +5,9 @@ import { ArrowLeft, Share2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { MainNav } from '@/components/MainNav';
+import { Footer } from '@/components/Footer';
+import { SaffronButton } from '@/components/SaffronButton';
 // Lazy load chart components for better performance
 const NorthIndianChart = lazy(() => import('@/components/chart/NorthIndianChart'));
 const SouthIndianChart = lazy(() => import('@/components/chart/SouthIndianChart'));
@@ -21,6 +24,7 @@ const PlanetaryRelationshipsDisplay = lazy(() => import('@/components/chart/Plan
 const AspectsTable = lazy(() => import('@/components/chart/AspectsTable'));
 const AshtakavargaDisplay = lazy(() => import('@/components/chart/AshtakavargaDisplay'));
 const ShareableLink = lazy(() => import('@/components/chart/ShareableLink'));
+const GeneralCharacteristics = lazy(() => import('@/components/chart/GeneralCharacteristics'));
 import { LoadingOverlay, SkeletonChart, SkeletonCard, ChartLoadingState } from '@/components/ui/loading';
 import { FullPageError, ErrorBoundary } from '@/components/ui/error-alert';
 const TransitDisplay = lazy(() => import('@/components/chart/TransitDisplay'));
@@ -117,25 +121,27 @@ export default function ChartResult() {
         <meta name="description" content="Your personalized Vedic horoscope chart" />
       </Head>
 
-      <main className="min-h-screen bg-gradient-to-b from-background to-muted">
+      <main className="min-h-screen bg-gradient-to-b from-sand to-offwhite dark:from-ink-80 dark:to-charcoal">
+        <MainNav />
+
         {/* Skip link for screen readers */}
         <a href="#chart-content" className="skip-link">
           Skip to chart content
         </a>
 
         {/* Header */}
-        <header className="border-b bg-background/95 backdrop-blur">
-          <div className="container mx-auto px-4 py-4 flex items-center justify-between">
-            <Button variant="ghost" onClick={() => router.push('/')}>
+        <header className="border-b border-saffron-200 dark:border-saffron-900/30 bg-white/50 dark:bg-charcoal/50 backdrop-blur">
+          <div className="container mx-auto px-4 py-4 flex items-center justify-between gap-4">
+            <SaffronButton variant="ghost" size="sm" onClick={() => router.push('/')}>
               <ArrowLeft className="h-4 w-4 mr-2" />
               Back to Home
-            </Button>
-            <h1 className="text-xl font-bold">Vedic Chart</h1>
+            </SaffronButton>
+            <h1 className="font-poppins text-xl font-bold text-charcoal dark:text-white">Vedic Chart</h1>
             <div className="flex gap-2">
-              <Button variant="outline" size="sm">
+              <SaffronButton variant="outline" size="sm">
                 <Share2 className="h-4 w-4 mr-2" />
                 Share
-              </Button>
+              </SaffronButton>
               {chartRequest && (
                 <ChartExportMenu chartRequest={chartRequest} />
               )}
@@ -184,6 +190,7 @@ export default function ChartResult() {
           {/* Tabbed Navigation */}
           <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
             <TabsList className="flex w-full overflow-x-auto mb-8 scrollbar-hide">
+              <TabsTrigger value="characteristics" className="text-xs lg:text-sm whitespace-nowrap flex-shrink-0">Characteristics</TabsTrigger>
               <TabsTrigger value="overview" className="text-xs lg:text-sm whitespace-nowrap flex-shrink-0">Overview</TabsTrigger>
               <TabsTrigger value="chart" className="text-xs lg:text-sm whitespace-nowrap flex-shrink-0">Chart</TabsTrigger>
               <TabsTrigger value="divisional" className="text-xs lg:text-sm whitespace-nowrap flex-shrink-0">Divisional</TabsTrigger>
@@ -193,6 +200,15 @@ export default function ChartResult() {
               <TabsTrigger value="transits" className="text-xs lg:text-sm whitespace-nowrap flex-shrink-0">Transits</TabsTrigger>
               <TabsTrigger value="insights" className="text-xs lg:text-sm whitespace-nowrap flex-shrink-0">Insights</TabsTrigger>
             </TabsList>
+
+            {/* General Characteristics Tab */}
+            <TabsContent value="characteristics" className="space-y-6">
+              <LazySection>
+                <Suspense fallback={<DisplayFallback />}>
+                  <GeneralCharacteristics chartData={chartData} />
+                </Suspense>
+              </LazySection>
+            </TabsContent>
 
             {/* Overview Tab */}
             <TabsContent value="overview" className="space-y-6">
@@ -242,7 +258,7 @@ export default function ChartResult() {
                     </tr>
                   </thead>
                   <tbody>
-                    {chartData.planets.map((planet) => (
+                    {chartData.planets.map((planet: any) => (
                       <tr key={planet.name} className="border-b">
                         <td className="py-2 font-medium">{planet.name}</td>
                         <td className="py-2">{planet.sign}</td>
@@ -281,7 +297,7 @@ export default function ChartResult() {
                         <CardDescription>Your complete Vedic horoscope chart</CardDescription>
                       </div>
                       <Suspense fallback={<ButtonFallback />}>
-                      <ChartStyleToggle chartStyle={chartStyle} onStyleChange={setChartStyle} />
+                      <ChartStyleToggle currentStyle={chartStyle} onStyleChange={setChartStyle} />
                     </Suspense>
                     </div>
                   </CardHeader>
@@ -483,6 +499,8 @@ export default function ChartResult() {
         <Suspense fallback={<div className="fixed bottom-6 right-6 w-14 h-14 bg-muted rounded-full animate-pulse" />}>
           <FloatingActionButton chartRequest={chartRequest} />
         </Suspense>
+
+        <Footer />
       </main>
     </>
   );
