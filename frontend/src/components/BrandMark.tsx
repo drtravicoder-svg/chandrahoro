@@ -1,5 +1,4 @@
 import React from 'react';
-import Link from 'next/link';
 
 interface BrandMarkProps {
   href?: string;
@@ -84,9 +83,21 @@ export function BrandMark({
 
   if (href) {
     return (
-      <Link href={href} className="inline-flex items-center gap-2 hover:opacity-80 transition-opacity">
+      <div
+        className="inline-flex items-center gap-2 hover:opacity-80 transition-opacity cursor-pointer"
+        onClick={() => {
+          window.location.href = href;
+        }}
+        role="button"
+        tabIndex={0}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            window.location.href = href;
+          }
+        }}
+      >
         {content}
-      </Link>
+      </div>
     );
   }
 

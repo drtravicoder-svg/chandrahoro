@@ -7,6 +7,7 @@ import { Mascot } from '@/components/Mascot';
 import { SaffronButton } from '@/components/SaffronButton';
 import { Field } from '@/components/Field';
 import { cn } from '@/lib/utils';
+import { apiClient } from '@/lib/api';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -21,12 +22,39 @@ export default function LoginPage() {
     setIsLoading(true);
 
     try {
-      // TODO: Implement actual login logic
-      // For now, just redirect to chart page
-      await new Promise((resolve) => setTimeout(resolve, 1000));
-      router.push('/chart');
+      // Validate inputs
+      if (!email || !password) {
+        setError('Please enter both email and password');
+        setIsLoading(false);
+        return;
+      }
+
+      // Call login API
+      await apiClient.login({ email, password });
+
+      // Redirect to home page
+      router.push('/');
     } catch (err) {
-      setError('Failed to sign in. Please try again.');
+      const errorMessage = err instanceof Error ? err.message : 'Failed to sign in. Please try again.';
+      setError(errorMessage);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleGuestMode = async () => {
+    setError('');
+    setIsLoading(true);
+
+    try {
+      // Continue as guest
+      await apiClient.continueAsGuest();
+
+      // Redirect to home page
+      router.push('/');
+    } catch (err) {
+      const errorMessage = err instanceof Error ? err.message : 'Failed to continue as guest. Please try again.';
+      setError(errorMessage);
     } finally {
       setIsLoading(false);
     }
@@ -120,6 +148,24 @@ export default function LoginPage() {
                     Sign In
                   </SaffronButton>
                 </form>
+
+                {/* Divider */}
+                <div className="my-8 flex items-center gap-4">
+                  <div className="flex-1 h-px bg-gray-300 dark:bg-gray-600" />
+                  <span className="text-sm text-gray-500 dark:text-gray-400">or</span>
+                  <div className="flex-1 h-px bg-gray-300 dark:bg-gray-600" />
+                </div>
+
+                {/* Guest Mode Button */}
+                <SaffronButton
+                  variant="secondary"
+                  size="lg"
+                  className="w-full mb-8"
+                  isLoading={isLoading}
+                  onClick={handleGuestMode}
+                >
+                  Continue as Guest (Demo Mode)
+                </SaffronButton>
 
                 {/* Divider */}
                 <div className="my-8 flex items-center gap-4">

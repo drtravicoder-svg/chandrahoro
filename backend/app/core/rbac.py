@@ -1,8 +1,9 @@
 """Role-Based Access Control (RBAC) utilities."""
 
 from typing import List, Optional
+import os
 from fastapi import Depends, HTTPException, status
-from fastapi.security import HTTPBearer
+from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from starlette.authentication import AuthCredentials
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.models import User, RoleEnum
@@ -12,7 +13,12 @@ import logging
 
 logger = logging.getLogger(__name__)
 
-security = HTTPBearer()
+security = HTTPBearer(auto_error=False)
+
+# Guest mode configuration
+ALLOW_GUEST_MODE = os.getenv("ALLOW_GUEST_MODE", "false").lower() == "true"
+GUEST_USER_EMAIL = os.getenv("GUEST_USER_EMAIL", "guest@demo.local")
+GUEST_USER_ID = os.getenv("GUEST_USER_ID", "guest-demo-user")
 
 
 async def get_current_user(
@@ -108,31 +114,108 @@ async def require_analyst(user: User = Depends(get_current_user)) -> User:
 
 
 async def get_current_user_optional(
-    credentials = Depends(security),
+    credentials: Optional[HTTPAuthorizationCredentials] = Depends(security),
     db: AsyncSession = Depends(get_db),
 ) -> Optional[User]:
     """
     Get current user if authenticated, otherwise None.
-    
+
     Args:
         credentials: HTTP bearer credentials
         db: Database session
-        
+
     Returns:
         Current user or None
     """
     if not credentials:
         return None
-    
+
     token = credentials.credentials
     user_id = AuthService.validate_access_token(token)
-    
+
     if not user_id:
         return None
-    
+
     user = await AuthService.get_user_by_id(db, user_id)
     if not user or not user.is_active:
         return None
-    
+
     return user
+
+
+async def get_current_user_or_guest(
+    credentials: Optional[HTTPAuthorizationCredentials] = Depends(security),
+    db: AsyncSession = Depends(get_db),
+) -> User:
+    """
+    Get current authenticated user, or return guest user if guest mode is enabled.
+
+    Args:
+        credentials: HTTP bearer credentials
+        db: Database session
+
+    Returns:
+        Current user or guest user
+
+    Raises:
+        HTTPException: If authentication fails and guest mode is disabled
+    """
+    # Try to get authenticated user
+    if credentials:
+        token = credentials.credentials
+
+        # Check if this is a guest mode token FIRST (before JWT validation)
+        if token == "guest-mode-token":
+            if ALLOW_GUEST_MODE:
+                # Return guest user for guest mode token
+                guest_user = User(
+                    id=GUEST_USER_ID,
+                    email=GUEST_USER_EMAIL,
+                    username="guest",
+                    password_hash="",
+                    role=RoleEnum.INDIVIDUAL,
+                    is_active=True,
+                    is_verified=False,
+                    is_email_verified=False,
+                )
+                logger.info("Guest mode access granted with guest-mode-token")
+                return guest_user
+            else:
+                # Guest mode disabled but guest token provided
+                raise HTTPException(
+                    status_code=status.HTTP_401_UNAUTHORIZED,
+                    detail="Guest mode is not enabled",
+                    headers={"WWW-Authenticate": "Bearer"},
+                )
+
+        # Try to validate as JWT token
+        user_id = AuthService.validate_access_token(token)
+
+        if user_id:
+            user = await AuthService.get_user_by_id(db, user_id)
+            if user and user.is_active:
+                return user
+
+    # If guest mode is enabled and no credentials, return guest user
+    if ALLOW_GUEST_MODE:
+        # Create a temporary guest user object (not persisted)
+        guest_user = User(
+            id=GUEST_USER_ID,
+            email=GUEST_USER_EMAIL,
+            username="guest",
+            password_hash="",
+            role=RoleEnum.INDIVIDUAL,
+            is_active=True,
+            is_verified=False,
+            is_email_verified=False,
+        )
+        logger.info("Guest mode access granted (no credentials)")
+        return guest_user
+
+    # If no credentials and guest mode disabled, raise error
+    raise HTTPException(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        detail="Authentication required",
+        headers={"WWW-Authenticate": "Bearer"},
+    )
 

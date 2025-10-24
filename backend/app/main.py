@@ -6,6 +6,11 @@ from fastapi.responses import JSONResponse
 from app.core.logging_config import LoggingMiddleware, logger
 from app.core.database import init_db, close_db
 import logging
+from dotenv import load_dotenv
+import os
+
+# Load environment variables from .env file
+load_dotenv()
 
 # Create FastAPI app
 app = FastAPI(

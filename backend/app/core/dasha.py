@@ -166,25 +166,33 @@ class VimshottariDasha:
         start_index = self.DASHA_SEQUENCE.index(ruling_planet)
 
         mahadashas = []
-        current_date = birth_date
 
-        # First Mahadasha (partial)
+        # Calculate the actual start date of the birth Dasha
+        # The birth Dasha started before the birth date
+        total_period = self.DASHA_PERIODS[ruling_planet]
+        elapsed_period = total_period - balance
+        birth_dasha_start = birth_date - timedelta(days=elapsed_period * 365.25)
+
+        current_date = birth_dasha_start
+
+        # First Mahadasha (birth Dasha - full period)
         if balance > 0:
-            end_date = current_date + timedelta(days=balance * 365.25)
+            end_date = current_date + timedelta(days=total_period * 365.25)
             mahadashas.append({
                 'planet': ruling_planet,
                 'start_date': current_date,
                 'end_date': end_date,
-                'duration_years': balance,
+                'duration_years': total_period,
                 'is_birth_dasha': True
             })
             current_date = end_date
 
         # Calculate subsequent Mahadashas
-        years_calculated = balance
+        # We need to track years from birth_date forward, not from birth_dasha_start
+        years_from_birth = balance  # Years remaining in birth Dasha from birth date
         sequence_index = (start_index + 1) % 9
 
-        while years_calculated < years_ahead:
+        while years_from_birth < years_ahead:
             planet = self.DASHA_SEQUENCE[sequence_index]
             duration = self.DASHA_PERIODS[planet]
 
@@ -199,7 +207,7 @@ class VimshottariDasha:
             })
 
             current_date = end_date
-            years_calculated += duration
+            years_from_birth += duration
             sequence_index = (sequence_index + 1) % 9
 
         return mahadashas

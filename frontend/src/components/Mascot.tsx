@@ -62,6 +62,7 @@ export function Mascot({
           alt="Chandrahoro Monk-Bird Mascot"
           fill
           className="object-contain drop-shadow-lg"
+          priority={false}
         />
       </div>
 

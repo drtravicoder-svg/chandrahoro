@@ -51,16 +51,31 @@ export function Footer() {
             <div key={category}>
               <h3 className="font-poppins font-600 text-white mb-4">{category}</h3>
               <ul className="space-y-3">
-                {links.map((link) => (
-                  <li key={link.href}>
-                    <Link
-                      href={link.href}
-                      className="text-gray-400 hover:text-saffron-400 transition-colors text-sm"
-                    >
-                      {link.label}
-                    </Link>
-                  </li>
-                ))}
+                {links.map((link) => {
+                  // Use anchor tag for hash links, Link for page routes
+                  if (link.href.startsWith('#')) {
+                    return (
+                      <li key={link.href}>
+                        <a
+                          href={link.href}
+                          className="text-gray-400 hover:text-saffron-400 transition-colors text-sm"
+                        >
+                          {link.label}
+                        </a>
+                      </li>
+                    );
+                  }
+                  return (
+                    <li key={link.href}>
+                      <Link
+                        href={link.href}
+                        className="text-gray-400 hover:text-saffron-400 transition-colors text-sm"
+                      >
+                        {link.label}
+                      </Link>
+                    </li>
+                  );
+                })}
               </ul>
             </div>
           ))}

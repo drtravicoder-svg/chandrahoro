@@ -1,6 +1,6 @@
 """Chart calculation API endpoints."""
 
-from datetime import datetime, timezone
+from datetime import datetime, timezone, date, time
 from typing import Dict, Any
 import logging
 import json
@@ -10,6 +10,7 @@ from fastapi.responses import Response
 from pydantic import ValidationError
 
 from app.models.chart import ChartRequest, ChartData, BirthDetails, ChartPreferences, PlanetPosition, HousePosition
+from app.models.chart_models import BirthChart
 from app.core.ephemeris import EphemerisCalculator, get_sign_name, get_nakshatra_name
 from app.core.houses import HouseSystemCalculator
 from app.core.dasha import VimshottariDasha
@@ -20,12 +21,27 @@ from app.core.transits import TransitCalculator
 from app.core.shadbala import ShadbalaCalculator
 from app.core.planetary_relationships import PlanetaryRelationshipAnalyzer
 from app.core.ashtakavarga import AshtakavargaCalculator
+from app.core.dasha_intensity import DashaIntensityCalculator
 from app.services.pdf_generator import PDFReportGenerator
 from app.services.image_generator import ImageGenerator
+from app.core.database import get_db
+from app.core.rbac import get_current_user_or_guest
+from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = logging.getLogger(__name__)
 
 router = APIRouter()
+
+
+def convert_datetime_objects(obj: Any) -> Any:
+    """Recursively convert datetime objects to ISO format strings."""
+    if isinstance(obj, (datetime, date, time)):
+        return obj.isoformat()
+    elif isinstance(obj, dict):
+        return {k: convert_datetime_objects(v) for k, v in obj.items()}
+    elif isinstance(obj, (list, tuple)):
+        return [convert_datetime_objects(item) for item in obj]
+    return obj
 
 
 @router.get("/test")
@@ -42,18 +58,24 @@ async def test_chart_api():
 
 
 @router.post("/calculate", response_model=Dict[str, Any])
-async def calculate_chart(request: ChartRequest):
+async def calculate_chart(
+    request: ChartRequest,
+    user = Depends(get_current_user_or_guest),
+    db: AsyncSession = Depends(get_db),
+):
     """
     Calculate Vedic horoscope chart from birth details.
 
     Args:
         request: Chart calculation request with birth details and preferences
+        user: Current user (authenticated or guest)
+        db: Database session
 
     Returns:
         Complete chart data including planetary positions, houses, and metadata
     """
     try:
-        logger.info(f"Calculating chart for birth date: {request.birth_details.date}")
+        logger.info(f"Calculating chart for birth date: {request.birth_details.date} (user: {user.email})")
 
         # Extract birth details
         birth_details = request.birth_details
@@ -114,7 +136,7 @@ async def calculate_chart(request: ChartRequest):
         dasha_timeline = dasha_calc.get_dasha_timeline(
             birth_datetime,
             moon_longitude,
-            years_ahead=10  # Calculate 10 years ahead
+            years_ahead=12  # Calculate 12 years from birth date for performance
         )
 
         # Calculate comprehensive dasha navigator data
@@ -235,23 +257,67 @@ async def calculate_chart(request: ChartRequest):
 
         logger.info(f"Chart calculation completed successfully with {len(yogas)} yogas, {len(aspects)} aspects, and Shadbala analysis")
 
-        return {
+        # Prepare complete chart data - convert date/time objects to strings for JSON serialization
+        chart_data_dict = chart_data.dict()
+
+        complete_chart_data = {
+            **chart_data_dict,
+            "current_dasha": current_dasha,
+            "dasha_timeline": dasha_timeline,
+            "dasha_navigator": dasha_navigator,
+            "divisional_charts": divisional_charts,
+            "yogas": yogas_data,
+            "aspects": aspects_data,
+            "aspect_summary": aspect_summary,
+            "shadbala": shadbala_results,
+            "planetary_relationships": relationship_results,
+            "ashtakavarga": ashtakavarga_results
+        }
+
+        # Recursively convert all datetime objects to ISO format strings
+        complete_chart_data = convert_datetime_objects(complete_chart_data)
+
+        # Save chart to database if user is authenticated (not guest)
+        chart_id = None
+        if user.id != "guest-demo-user":
+            try:
+                birth_chart = BirthChart(
+                    user_id=user.id,
+                    name=birth_details.name or f"Chart - {birth_details.date}",
+                    birth_date=birth_details.date,
+                    birth_time=birth_details.time,
+                    birth_latitude=birth_details.latitude,
+                    birth_longitude=birth_details.longitude,
+                    birth_timezone=birth_details.timezone,
+                    birth_location=birth_details.location_name,
+                    ayanamsha=preferences.ayanamsha,
+                    house_system=preferences.house_system,
+                    chart_style=preferences.chart_style,
+                    chart_data=complete_chart_data,
+                    is_public="N",
+                )
+                db.add(birth_chart)
+                await db.commit()
+                await db.refresh(birth_chart)
+                chart_id = birth_chart.id
+                logger.info(f"Chart saved to database with ID: {chart_id}")
+            except Exception as e:
+                logger.error(f"Error saving chart to database: {e}")
+                # Don't fail the request if database save fails
+                pass
+
+        response_data = {
             "success": True,
-            "data": {
-                **chart_data.dict(),
-                "current_dasha": current_dasha,
-                "dasha_timeline": dasha_timeline,
-                "dasha_navigator": dasha_navigator,
-                "divisional_charts": divisional_charts,
-                "yogas": yogas_data,
-                "aspects": aspects_data,
-                "aspect_summary": aspect_summary,
-                "shadbala": shadbala_results,
-                "planetary_relationships": relationship_results,
-                "ashtakavarga": ashtakavarga_results
-            },
+            "data": complete_chart_data,
             "message": "Chart calculated successfully"
         }
+
+        # Include chart ID if saved
+        if chart_id:
+            response_data["chart_id"] = chart_id
+            response_data["message"] = "Chart calculated and saved successfully"
+
+        return response_data
 
     except ValidationError as e:
         logger.error(f"Validation error in chart calculation: {e}")
@@ -537,3 +603,65 @@ async def export_chart_json(request: ChartRequest):
     except Exception as e:
         logger.error(f"Error generating JSON export: {e}")
         raise HTTPException(status_code=500, detail=f"Error generating JSON export: {str(e)}")
+
+
+@router.post("/intensity-analysis")
+async def calculate_intensity_analysis(
+    request: ChartRequest,
+    user_or_guest = Depends(get_current_user_or_guest),
+    db: AsyncSession = Depends(get_db)
+):
+    """
+    Calculate Dasha-Bhukti intensity analysis for life areas.
+
+    Args:
+        request: Chart calculation request
+        user_or_guest: Current user or guest
+        db: Database session
+
+    Returns:
+        Intensity analysis with scores and reasoning for 6 life areas
+    """
+    try:
+        logger.info("Starting Dasha-Bhukti intensity analysis")
+
+        # First calculate the chart (reuse the calculation logic)
+        chart_response = await calculate_chart(request, user_or_guest, db)
+
+        if not chart_response.get("success"):
+            raise HTTPException(
+                status_code=400,
+                detail="Failed to calculate chart for intensity analysis"
+            )
+
+        chart_data = chart_response["data"]
+
+        # Calculate intensity analysis
+        intensity_calc = DashaIntensityCalculator()
+        intensity_results = intensity_calc.calculate_all_intensities(chart_data)
+
+        if not intensity_results.get('success', False):
+            error_msg = intensity_results.get('error', 'Unknown error in intensity calculation')
+            logger.error(f"Intensity calculation failed: {error_msg}")
+            raise HTTPException(
+                status_code=500,
+                detail=f"Intensity calculation failed: {error_msg}"
+            )
+
+        logger.info(f"Intensity analysis completed successfully with {intensity_results.get('total_periods', 0)} periods")
+
+        return {
+            "success": True,
+            "data": intensity_results,
+            "message": "Dasha-Bhukti intensity analysis calculated successfully"
+        }
+
+    except HTTPException:
+        # Re-raise HTTP exceptions
+        raise
+    except Exception as e:
+        logger.error(f"Error calculating intensity analysis: {e}")
+        raise HTTPException(
+            status_code=500,
+            detail=f"Error calculating intensity analysis: {str(e)}"
+        )

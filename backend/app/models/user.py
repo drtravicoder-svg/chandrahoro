@@ -46,7 +46,7 @@ class User(BaseModel):
     strength_profiles = relationship("StrengthProfile", back_populates="user", cascade="all, delete-orphan")
     calibration_entries = relationship("CalibrationEntry", back_populates="user", cascade="all, delete-orphan")
     journal_entries = relationship("JournalEntry", back_populates="user", cascade="all, delete-orphan")
-    profile_links = relationship("ProfileLink", back_populates="user", cascade="all, delete-orphan")
+    profile_links = relationship("ProfileLink", back_populates="user", cascade="all, delete-orphan", foreign_keys="[ProfileLink.user_id]")
 
     def __repr__(self):
         return f"<User(id={self.id}, email={self.email}, role={self.role})>"

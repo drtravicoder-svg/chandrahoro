@@ -1,21 +1,31 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useEffect } from 'react';
 import Head from 'next/head';
 import { useRouter } from 'next/router';
-import { Zap, BarChart3, Sparkles } from 'lucide-react';
+import { AlertCircle } from 'lucide-react';
 import BirthDetailsForm from '@/components/forms/BirthDetailsForm';
 import { LoadingSpinner } from '@/components/ui/loading';
 import { ErrorAlert } from '@/components/ui/error-alert';
-import { BirthDetails, ChartPreferences, ChartData, apiClient } from '@/lib/api';
+import { BirthDetails, ChartPreferences, ChartData, apiClient, UserInfo } from '@/lib/api';
 import { MainNav } from '@/components/MainNav';
 import { Footer } from '@/components/Footer';
-import { FeatureCard } from '@/components/FeatureCard';
 import { SaffronButton } from '@/components/SaffronButton';
-import Link from 'next/link';
+import Image from 'next/image';
 
 export default function Home() {
   const router = useRouter();
   const [isGenerating, setIsGenerating] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [user, setUser] = useState<UserInfo | null>(null);
+  const [isGuest, setIsGuest] = useState(false);
+
+  // Initialize user info on mount
+  useEffect(() => {
+    const userInfo = apiClient.getUserInfo();
+    if (userInfo) {
+      setUser(userInfo);
+      setIsGuest(userInfo.id === 'guest-demo-user');
+    }
+  }, []);
 
   const handleChartGeneration = useCallback(async (
     birthDetails: BirthDetails,
@@ -72,6 +82,31 @@ export default function Home() {
       <div className="min-h-screen bg-gradient-to-b from-sand to-offwhite dark:from-ink-80 dark:to-charcoal">
         <MainNav />
 
+        {/* Guest Mode Banner */}
+        {isGuest && (
+          <div className="bg-amber-50 dark:bg-amber-900/20 border-b border-amber-200 dark:border-amber-800">
+            <div className="container mx-auto px-4 py-4 flex items-center gap-3">
+              <AlertCircle className="w-5 h-5 text-amber-600 dark:text-amber-400 flex-shrink-0" />
+              <div className="flex-1">
+                <p className="text-sm text-amber-800 dark:text-amber-200">
+                  <strong>Demo Mode:</strong> You're using guest mode. Charts will be stored locally only.{' '}
+                  <a
+                    href="/login"
+                    className="underline font-semibold hover:no-underline cursor-pointer"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      router.push('/login');
+                    }}
+                  >
+                    Sign in or create an account
+                  </a>
+                  {' '}to save charts permanently.
+                </p>
+              </div>
+            </div>
+          </div>
+        )}
+
         {/* Main Content */}
         <main className="container mx-auto px-4 py-8 md:py-10">
           {/* Page Header */}
@@ -84,41 +119,24 @@ export default function Home() {
             </p>
           </div>
 
-          {/* Two Column Layout: Features Left, Form Right */}
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 lg:gap-2">
-            {/* Left Column: Feature Cards (Vertical Stack) */}
-            <div className="lg:col-span-1 flex flex-col gap-2">
-              <FeatureCard
-                icon={
-                  <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
-                  </svg>
-                }
-                title="Accurate Calculations"
-                description="Swiss Ephemeris-powered calculations aligned with Astrogyan.com for precise planetary positions."
+          {/* Two Column Layout: Image Left, Form Right */}
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 lg:gap-0 lg:items-start">
+            {/* Left Column: Parrot Robot Image */}
+            <div className="lg:col-span-1 relative w-full h-[532px] flex items-center justify-center bg-gradient-to-br from-saffron-50 to-orange-50 dark:from-saffron-900/20 dark:to-orange-900/20 rounded-2xl p-4 lg:sticky lg:top-8">
+              <Image
+                src="/images/parrot-robot.jpg"
+                alt="ChandraHoro AI Astrology Assistant - Parrot Robot"
+                width={500}
+                height={500}
+                className="w-full h-full object-contain rounded-xl shadow-lg hover:shadow-xl transition-shadow duration-300"
+                priority
               />
-              <FeatureCard
-                icon={
-                  <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
-                  </svg>
-                }
-                title="Divisional Charts"
-                description="Explore D1, D9 (Navamsa), D10 (Dasamsa), and 60+ divisional charts for deeper analysis."
-              />
-              <FeatureCard
-                icon={
-                  <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                  </svg>
-                }
-                title="AI Interpretations"
-                description="Get comprehensive chart interpretations powered by advanced AI with multi-provider LLM support."
-              />
+              {/* Decorative border */}
+              <div className="absolute inset-0 rounded-2xl border-2 border-saffron-200/50 dark:border-saffron-800/50 pointer-events-none"></div>
             </div>
 
             {/* Right Column: Birth Details Form */}
-            <div className="lg:col-span-2">
+            <div className="lg:col-span-2 flex flex-col justify-center">
               {error && (
                 <ErrorAlert
                   message={error}
@@ -127,11 +145,13 @@ export default function Home() {
                 />
               )}
 
-              <BirthDetailsForm
-                onSubmit={handleChartGeneration}
-                isLoading={isGenerating}
-                error={error || undefined}
-              />
+              <div className="w-full">
+                <BirthDetailsForm
+                  onSubmit={handleChartGeneration}
+                  isLoading={isGenerating}
+                  error={error || undefined}
+                />
+              </div>
             </div>
           </div>
         </main>

@@ -1,5 +1,4 @@
 import React from 'react';
-import Link from 'next/link';
 import { SaffronButton } from '@/components/SaffronButton';
 
 export function CTA() {
@@ -36,15 +35,16 @@ export function CTA() {
           </p>
 
           {/* CTA Button */}
-          <Link href="/chart">
-            <SaffronButton
-              variant="secondary"
-              size="lg"
-              className="bg-white text-saffron-600 hover:bg-offwhite"
-            >
-              Get Started Free
-            </SaffronButton>
-          </Link>
+          <SaffronButton
+            variant="secondary"
+            size="lg"
+            className="bg-white text-saffron-600 hover:bg-offwhite"
+            onClick={() => {
+              window.location.href = '/chart';
+            }}
+          >
+            Get Started Free
+          </SaffronButton>
 
           {/* Secondary text */}
           <p className="text-sm text-white/70 mt-6">

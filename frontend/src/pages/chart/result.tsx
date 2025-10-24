@@ -1,7 +1,7 @@
 import { useState, useEffect, lazy, Suspense } from 'react';
 import Head from 'next/head';
 import { useRouter } from 'next/router';
-import { ArrowLeft, Share2 } from 'lucide-react';
+import { ArrowLeft, Share2, TrendingUp } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -28,6 +28,7 @@ const GeneralCharacteristics = lazy(() => import('@/components/chart/GeneralChar
 import { LoadingOverlay, SkeletonChart, SkeletonCard, ChartLoadingState } from '@/components/ui/loading';
 import { FullPageError, ErrorBoundary } from '@/components/ui/error-alert';
 const TransitDisplay = lazy(() => import('@/components/chart/TransitDisplay'));
+const IntensityAnalysisTab = lazy(() => import('@/components/chart/IntensityAnalysisTab'));
 import { ResponsiveTable } from '@/components/ui/scrollable-table';
 import { LazySection, LazyCard, LazyTable, LazyChart } from '@/components/ui/lazy-section';
 import { ChartFallback, TableFallback, CardFallback, DisplayFallback, ButtonFallback } from '@/components/ui/suspense-fallback';
@@ -195,6 +196,7 @@ export default function ChartResult() {
               <TabsTrigger value="chart" className="text-xs lg:text-sm whitespace-nowrap flex-shrink-0">Chart</TabsTrigger>
               <TabsTrigger value="divisional" className="text-xs lg:text-sm whitespace-nowrap flex-shrink-0">Divisional</TabsTrigger>
               <TabsTrigger value="dashas" className="text-xs lg:text-sm whitespace-nowrap flex-shrink-0">Dashas</TabsTrigger>
+              <TabsTrigger value="intensity" className="text-xs lg:text-sm whitespace-nowrap flex-shrink-0">Intensity Analysis</TabsTrigger>
               <TabsTrigger value="strengths" className="text-xs lg:text-sm whitespace-nowrap flex-shrink-0">Strengths</TabsTrigger>
               <TabsTrigger value="yogas" className="text-xs lg:text-sm whitespace-nowrap flex-shrink-0">Yogas</TabsTrigger>
               <TabsTrigger value="transits" className="text-xs lg:text-sm whitespace-nowrap flex-shrink-0">Transits</TabsTrigger>
@@ -367,6 +369,15 @@ export default function ChartResult() {
                   </CardContent>
                 </Card>
               )}
+            </TabsContent>
+
+            {/* Intensity Analysis Tab */}
+            <TabsContent value="intensity" className="space-y-6">
+              <LazySection>
+                <Suspense fallback={<DisplayFallback />}>
+                  <IntensityAnalysisTab chartRequest={chartRequest} />
+                </Suspense>
+              </LazySection>
             </TabsContent>
 
             {/* Strengths Tab */}

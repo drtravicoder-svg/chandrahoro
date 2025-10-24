@@ -21,7 +21,10 @@ if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
 # Set the sqlalchemy.url from environment variable
+# Use pymysql for synchronous migrations (alembic doesn't support async)
 database_url = os.getenv("DATABASE_URL", "mysql+aiomysql://chandrahoro:chandrahoro@localhost:3306/chandrahoro")
+# Convert aiomysql to pymysql for alembic migrations
+database_url = database_url.replace("mysql+aiomysql://", "mysql+pymysql://")
 config.set_main_option("sqlalchemy.url", database_url)
 
 # Model's MetaData object for 'autogenerate' support
@@ -45,10 +48,13 @@ def run_migrations_offline() -> None:
 def run_migrations_online() -> None:
     """Run migrations in 'online' mode."""
     configuration = config.get_section(config.config_ini_section)
-    configuration["sqlalchemy.url"] = os.getenv(
+    database_url = os.getenv(
         "DATABASE_URL",
         "mysql+aiomysql://chandrahoro:chandrahoro@localhost:3306/chandrahoro"
     )
+    # Convert aiomysql to pymysql for alembic migrations
+    database_url = database_url.replace("mysql+aiomysql://", "mysql+pymysql://")
+    configuration["sqlalchemy.url"] = database_url
     
     connectable = engine_from_config(
         configuration,

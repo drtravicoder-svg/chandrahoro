@@ -1,5 +1,4 @@
 import React from 'react';
-import Link from 'next/link';
 import Image from 'next/image';
 import { SaffronButton } from '@/components/SaffronButton';
 
@@ -47,22 +46,25 @@ export function Hero() {
 
             {/* CTA Buttons */}
             <div className="flex flex-col sm:flex-row gap-4 pt-4">
-              <Link href="/chart">
-                <SaffronButton
-                  variant="primary"
-                  size="lg"
-                >
-                  Generate Your Chart
-                </SaffronButton>
-              </Link>
-              <a href="#features">
-                <SaffronButton
-                  variant="outline"
-                  size="lg"
-                >
-                  Learn More
-                </SaffronButton>
-              </a>
+              <SaffronButton
+                variant="primary"
+                size="lg"
+                onClick={() => {
+                  window.location.href = '/chart';
+                }}
+              >
+                Generate Your Chart
+              </SaffronButton>
+              <SaffronButton
+                variant="outline"
+                size="lg"
+                onClick={() => {
+                  const element = document.getElementById('features');
+                  element?.scrollIntoView({ behavior: 'smooth' });
+                }}
+              >
+                Learn More
+              </SaffronButton>
             </div>
 
             {/* Trust indicators */}

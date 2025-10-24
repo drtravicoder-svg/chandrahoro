@@ -371,6 +371,7 @@
   .scrollbar-hide::-webkit-scrollbar {
     display: none;  /* Chrome, Safari and Opera */
   }
+}
 
 /* Mobile-first responsive utilities */
 @layer utilities {
@@ -579,5 +580,4 @@
       box-shadow: none;
     }
   }
-}
 }

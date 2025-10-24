@@ -1,5 +1,44 @@
 import { API_URL } from './constants';
-import { apiCache, chartCache } from './cache';
+import { apiCache, chartCache, userCache } from './cache';
+
+// ============================================================================
+// Authentication Types
+// ============================================================================
+
+export interface AuthTokens {
+  access_token: string;
+  refresh_token?: string;
+}
+
+export interface AuthResponse {
+  access_token: string;
+  refresh_token?: string;
+  user?: UserInfo;
+}
+
+export interface UserInfo {
+  id: string;
+  email: string;
+  username: string;
+  full_name?: string;
+  role: string;
+}
+
+export interface LoginRequest {
+  email: string;
+  password: string;
+}
+
+export interface RegisterRequest {
+  email: string;
+  username: string;
+  password: string;
+  full_name?: string;
+}
+
+// ============================================================================
+// Chart Types
+// ============================================================================
 
 export interface BirthDetails {
   name?: string;
@@ -119,27 +158,136 @@ export interface LocationSearchResponse {
   count: number;
 }
 
+export interface BirthChart {
+  id: string;
+  user_id: string;
+  name?: string;
+  birth_date: string;
+  birth_time?: string;
+  birth_latitude: number;
+  birth_longitude: number;
+  birth_timezone: string;
+  birth_location: string;
+  ayanamsha: string;
+  house_system: string;
+  chart_style: string;
+  is_public: string;
+  notes?: string;
+  created_at: string;
+  updated_at: string;
+}
+
 class ApiClient {
   private baseUrl: string;
+  private tokenKey = 'auth_token';
+  private refreshTokenKey = 'refresh_token';
+  private userKey = 'user_info';
 
   constructor(baseUrl: string = API_URL) {
     this.baseUrl = baseUrl;
   }
 
+  // ============================================================================
+  // Token Management
+  // ============================================================================
+
+  /**
+   * Get stored access token
+   */
+  getToken(): string | null {
+    if (typeof window === 'undefined') return null;
+    return localStorage.getItem(this.tokenKey);
+  }
+
+  /**
+   * Get stored refresh token
+   */
+  getRefreshToken(): string | null {
+    if (typeof window === 'undefined') return null;
+    return localStorage.getItem(this.refreshTokenKey);
+  }
+
+  /**
+   * Store tokens
+   */
+  setTokens(accessToken: string, refreshToken?: string): void {
+    if (typeof window === 'undefined') return;
+    localStorage.setItem(this.tokenKey, accessToken);
+    if (refreshToken) {
+      localStorage.setItem(this.refreshTokenKey, refreshToken);
+    }
+  }
+
+  /**
+   * Clear tokens
+   */
+  clearTokens(): void {
+    if (typeof window === 'undefined') return;
+    localStorage.removeItem(this.tokenKey);
+    localStorage.removeItem(this.refreshTokenKey);
+    localStorage.removeItem(this.userKey);
+    userCache.clear();
+  }
+
+  /**
+   * Check if user is authenticated
+   */
+  isAuthenticated(): boolean {
+    return !!this.getToken();
+  }
+
+  /**
+   * Get stored user info
+   */
+  getUserInfo(): UserInfo | null {
+    if (typeof window === 'undefined') return null;
+    const userStr = localStorage.getItem(this.userKey);
+    return userStr ? JSON.parse(userStr) : null;
+  }
+
+  /**
+   * Store user info
+   */
+  setUserInfo(user: UserInfo): void {
+    if (typeof window === 'undefined') return;
+    localStorage.setItem(this.userKey, JSON.stringify(user));
+  }
+
+  // ============================================================================
+  // HTTP Request Handling
+  // ============================================================================
+
   private async request<T>(endpoint: string, options?: RequestInit): Promise<T> {
     const url = `${this.baseUrl}${endpoint}`;
-    
+
+    const headers: Record<string, string> = {
+      'Content-Type': 'application/json',
+      ...options?.headers as Record<string, string>,
+    };
+
+    // Add authorization header if token exists
+    const token = this.getToken();
+    if (token) {
+      headers['Authorization'] = `Bearer ${token}`;
+    }
+
     const response = await fetch(url, {
       ...options,
-      headers: {
-        'Content-Type': 'application/json',
-        ...options?.headers,
-      },
+      headers,
     });
+
+    // Handle 401 Unauthorized - clear tokens and redirect to login
+    if (response.status === 401) {
+      this.clearTokens();
+      if (typeof window !== 'undefined') {
+        window.location.href = '/login';
+      }
+      throw new Error('Unauthorized - please login again');
+    }
 
     if (!response.ok) {
       const error = await response.json().catch(() => ({ message: response.statusText }));
-      throw new Error(error.message || 'API request failed');
+      throw new Error(error.message || error.detail || 'API request failed');
     }
 
     return response.json();
@@ -247,12 +395,176 @@ class ApiClient {
     return response;
   }
 
+  async calculateIntensityAnalysis(request: ChartRequest): Promise<any> {
+    // Generate cache key based on request parameters
+    const cacheKey = chartCache.generateChartKey('intensity-analysis', {
+      birth_details: request.birth_details,
+      preferences: request.preferences || {}
+    });
+
+    // Try to get from cache first
+    const cached = chartCache.get<any>(cacheKey);
+    if (cached) {
+      return cached;
+    }
+
+    // Make API request
+    const response = await this.request<any>('/api/v1/chart/intensity-analysis', {
+      method: 'POST',
+      body: JSON.stringify(request),
+    });
+
+    // Cache successful responses
+    if (response.success && response.data) {
+      chartCache.set(cacheKey, response, 30 * 60 * 1000); // Cache for 30 minutes
+    }
+
+    return response;
+  }
+
+  // ============================================================================
+  // Authentication Methods
+  // ============================================================================
+
+  /**
+   * Register a new user
+   */
+  async register(request: RegisterRequest): Promise<AuthResponse> {
+    const response = await this.request<AuthResponse>('/api/v1/auth/register', {
+      method: 'POST',
+      body: JSON.stringify(request),
+    });
+
+    // Store tokens
+    this.setTokens(response.access_token, response.refresh_token);
+
+    // Fetch and store user info
+    if (response.user) {
+      this.setUserInfo(response.user);
+    }
+
+    return response;
+  }
+
+  /**
+   * Login user
+   */
+  async login(request: LoginRequest): Promise<AuthResponse> {
+    const response = await this.request<AuthResponse>('/api/v1/auth/login', {
+      method: 'POST',
+      body: JSON.stringify(request),
+    });
+
+    // Store tokens
+    this.setTokens(response.access_token, response.refresh_token);
+
+    // Fetch and store user info
+    if (response.user) {
+      this.setUserInfo(response.user);
+    }
+
+    return response;
+  }
+
+  /**
+   * Logout user
+   */
+  async logout(): Promise<void> {
+    try {
+      await this.request('/api/v1/auth/logout', {
+        method: 'POST',
+      });
+    } catch (error) {
+      // Ignore errors on logout
+      console.error('Logout error:', error);
+    } finally {
+      this.clearTokens();
+    }
+  }
+
+  /**
+   * Get current user info
+   */
+  async getCurrentUser(): Promise<UserInfo> {
+    // Check cache first
+    const cached = userCache.get<UserInfo>('current-user');
+    if (cached) {
+      return cached;
+    }
+
+    const user = await this.request<UserInfo>('/api/v1/auth/me');
+    userCache.set('current-user', user, 60 * 60 * 1000); // Cache for 1 hour
+    this.setUserInfo(user);
+    return user;
+  }
+
+  /**
+   * Continue as guest (demo mode)
+   */
+  async continueAsGuest(): Promise<void> {
+    // Create a temporary guest token (empty token for guest mode)
+    const guestToken = 'guest-mode-token';
+    this.setTokens(guestToken);
+
+    // Set guest user info
+    const guestUser: UserInfo = {
+      id: 'guest-demo-user',
+      email: 'guest@demo.local',
+      username: 'guest',
+      role: 'individual',
+    };
+    this.setUserInfo(guestUser);
+  }
+
+  // ============================================================================
+  // Chart Methods
+  // ============================================================================
+
   async testConnection(): Promise<{ status: string; message: string }> {
     return this.request('/api/v1/chart/test');
   }
 
   async healthCheck(): Promise<{ status: string }> {
     return this.request('/health');
+  }
+
+  // ============================================================================
+  // Chart Management Methods
+  // ============================================================================
+
+  /**
+   * List user's saved charts
+   */
+  async listCharts(skip: number = 0, limit: number = 10): Promise<BirthChart[]> {
+    return this.request<BirthChart[]>(
+      `/api/v1/charts?skip=${skip}&limit=${limit}`
+    );
+  }
+
+  /**
+   * Get chart details
+   */
+  async getChart(chartId: string): Promise<BirthChart> {
+    return this.request<BirthChart>(`/api/v1/charts/${chartId}`);
+  }
+
+  /**
+   * Delete chart
+   */
+  async deleteChart(chartId: string): Promise<{ message: string }> {
+    return this.request(`/api/v1/charts/${chartId}`, {
+      method: 'DELETE',
+    });
+  }
+
+  /**
+   * Update chart
+   */
+  async updateChart(chartId: string, updates: Partial<BirthChart>): Promise<BirthChart> {
+    return this.request<BirthChart>(`/api/v1/charts/${chartId}`, {
+      method: 'PUT',
+      body: JSON.stringify(updates),
+    });
   }
 }
 
