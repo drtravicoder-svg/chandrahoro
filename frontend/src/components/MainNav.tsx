@@ -12,7 +12,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { LogOut, Settings, BarChart3, User, TrendingUp } from 'lucide-react';
+import { LogOut, Settings, BarChart3, User, TrendingUp, Sparkles } from 'lucide-react';
 
 const navItems = [
   { label: 'Home', href: '/' },
@@ -144,6 +144,12 @@ export function MainNav() {
                     <DropdownMenuItem className="cursor-pointer">
                       <TrendingUp className="w-4 h-4 mr-2" />
                       <span>Intensity Analysis</span>
+                    </DropdownMenuItem>
+                  </Link>
+                  <Link href="/ai-insights">
+                    <DropdownMenuItem className="cursor-pointer">
+                      <Sparkles className="w-4 h-4 mr-2" />
+                      <span>AI Insights</span>
                     </DropdownMenuItem>
                   </Link>
                   <Link href="/settings">
