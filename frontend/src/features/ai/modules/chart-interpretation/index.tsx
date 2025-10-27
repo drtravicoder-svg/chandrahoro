@@ -9,6 +9,7 @@ import { FileText, Loader2, AlertCircle, RefreshCw } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription } from '@/components/ui/alert';
+import { API_URL } from '@/lib/constants';
 import type { AiModuleMeta, AiModuleProps } from '@/lib/ai/types';
 
 // Module metadata
@@ -48,7 +49,7 @@ export default function ChartInterpretationModule({ chartData, user, onClose }: 
     setError('');
 
     try {
-      const response = await fetch('/api/v1/ai/interpret', {
+      const response = await fetch(`${API_URL}/api/v1/ai/interpret`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -59,6 +60,23 @@ export default function ChartInterpretationModule({ chartData, user, onClose }: 
           include_sections: ['personality', 'life_path', 'strengths', 'challenges', 'relationships', 'career']
         }),
       });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        if (errorData.detail) {
+          // Handle FastAPI error format
+          if (typeof errorData.detail === 'string') {
+            setError(errorData.detail);
+          } else if (Array.isArray(errorData.detail)) {
+            setError(errorData.detail.map((e: any) => e.msg).join(', '));
+          } else {
+            setError('Failed to generate interpretation');
+          }
+        } else {
+          setError(`Server error: ${response.status}`);
+        }
+        return;
+      }
 
       const result: InterpretationResponse = await response.json();
 
