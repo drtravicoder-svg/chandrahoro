@@ -7,7 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Separator } from '@/components/ui/separator';
-import { Eye, EyeOff, Settings, Trash2, RotateCcw, TestTube, Sparkles, AlertCircle, CheckCircle } from 'lucide-react';
+import { Eye, EyeOff, Settings, Trash2, RotateCcw, TestTube, Sparkles, AlertCircle, CheckCircle, ChevronDown, ChevronUp } from 'lucide-react';
 import { useLlmConfig } from '@/hooks/useLlmConfig';
 import { LlmConfigInput, LlmProvider, PROVIDER_LABELS, PROVIDERS_REQUIRING_BASE_URL, AZURE_ONLY_PROVIDERS, DEFAULT_MODELS, ResponseFormat } from '@/types/llm';
 import { ProviderSelect } from './ProviderSelect';
@@ -55,6 +55,8 @@ export function MyLlmSettingsCard({ adminEnforced = false, allowedProviders }: M
   const [showApiKey, setShowApiKey] = useState(false);
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [showRotateDialog, setShowRotateDialog] = useState(false);
+  const [showAdvanced, setShowAdvanced] = useState(false);
+  const [showDetails, setShowDetails] = useState(false);
 
   useEffect(() => {
     loadConfig();
@@ -220,8 +222,9 @@ export function MyLlmSettingsCard({ adminEnforced = false, allowedProviders }: M
         </CardHeader>
         <CardContent className="space-y-6">
           <div className="space-y-4">
+            {/* Essential Fields - Always Visible */}
             <div>
-              <Label htmlFor="provider">Provider</Label>
+              <Label htmlFor="provider">Provider *</Label>
               <ProviderSelect
                 value={formData.provider}
                 onValueChange={handleProviderChange}
@@ -231,7 +234,7 @@ export function MyLlmSettingsCard({ adminEnforced = false, allowedProviders }: M
             </div>
 
             <div>
-              <Label htmlFor="model">Model</Label>
+              <Label htmlFor="model">Model *</Label>
               <Input
                 id="model"
                 value={formData.model}
@@ -242,7 +245,7 @@ export function MyLlmSettingsCard({ adminEnforced = false, allowedProviders }: M
             </div>
 
             <div>
-              <Label htmlFor="apiKey">API Key</Label>
+              <Label htmlFor="apiKey">API Key *</Label>
               <div className="relative mt-1">
                 <Input
                   id="apiKey"
@@ -267,9 +270,10 @@ export function MyLlmSettingsCard({ adminEnforced = false, allowedProviders }: M
               </div>
             </div>
 
+            {/* Auto-show Base URL for providers that require it */}
             {PROVIDERS_REQUIRING_BASE_URL.includes(formData.provider) && (
               <div>
-                <Label htmlFor="baseUrl">Base URL</Label>
+                <Label htmlFor="baseUrl">Base URL *</Label>
                 <Input
                   id="baseUrl"
                   value={formData.baseUrl}
@@ -277,13 +281,17 @@ export function MyLlmSettingsCard({ adminEnforced = false, allowedProviders }: M
                   placeholder="https://api.example.com/v1"
                   className="mt-1"
                 />
+                <p className="text-xs text-muted-foreground mt-1">
+                  Required for {PROVIDER_LABELS[formData.provider]}
+                </p>
               </div>
             )}
 
+            {/* Auto-show Azure fields when Azure is selected */}
             {AZURE_ONLY_PROVIDERS.includes(formData.provider) && (
               <>
                 <div>
-                  <Label htmlFor="region">Azure Region</Label>
+                  <Label htmlFor="region">Azure Region *</Label>
                   <Input
                     id="region"
                     value={formData.region}
@@ -293,7 +301,7 @@ export function MyLlmSettingsCard({ adminEnforced = false, allowedProviders }: M
                   />
                 </div>
                 <div>
-                  <Label htmlFor="deployment">Deployment Name</Label>
+                  <Label htmlFor="deployment">Deployment Name *</Label>
                   <Input
                     id="deployment"
                     value={formData.deployment}
@@ -305,42 +313,73 @@ export function MyLlmSettingsCard({ adminEnforced = false, allowedProviders }: M
               </>
             )}
 
-            <ExtraHeadersEditor
-              headers={formData.extraHeaders || {}}
-              onChange={(headers) => handleInputChange('extraHeaders', headers)}
-            />
-
-            <div>
-              <Label htmlFor="responseFormat">Response Format</Label>
-              <Select
-                value={formData.responseFormat}
-                onValueChange={(value: ResponseFormat) => handleInputChange('responseFormat', value)}
+            {/* Advanced Options Toggle */}
+            <div className="pt-2">
+              <Button
+                type="button"
+                variant="ghost"
+                onClick={() => setShowAdvanced(!showAdvanced)}
+                className="w-full justify-between p-3 h-auto border border-dashed border-gray-300 hover:border-gray-400 hover:bg-gray-50"
               >
-                <SelectTrigger className="mt-1">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="auto">Auto</SelectItem>
-                  <SelectItem value="text">Text</SelectItem>
-                  <SelectItem value="json">JSON</SelectItem>
-                </SelectContent>
-              </Select>
+                <span className="text-sm font-medium text-gray-700">
+                  {showAdvanced ? 'Hide Advanced Options' : 'Show Advanced Options'}
+                </span>
+                {showAdvanced ? (
+                  <ChevronUp className="h-4 w-4 text-gray-500" />
+                ) : (
+                  <ChevronDown className="h-4 w-4 text-gray-500" />
+                )}
+              </Button>
             </div>
 
-            <div>
-              <Label htmlFor="dailyLimit">Daily Usage Hint (Optional)</Label>
-              <Input
-                id="dailyLimit"
-                type="number"
-                value={formData.dailyLimit || ''}
-                onChange={(e) => handleInputChange('dailyLimit', e.target.value ? parseInt(e.target.value) : undefined)}
-                placeholder="e.g., 100"
-                className="mt-1"
-              />
-              <p className="text-xs text-muted-foreground mt-1">
-                Personal reminder for your daily usage limit
-              </p>
-            </div>
+            {/* Advanced Fields - Conditionally Visible */}
+            {showAdvanced && (
+              <div className="space-y-4 pt-2 border-t border-gray-200">
+                <div className="text-sm font-medium text-gray-600 mb-3">
+                  Advanced Configuration
+                </div>
+
+                <ExtraHeadersEditor
+                  headers={formData.extraHeaders || {}}
+                  onChange={(headers) => handleInputChange('extraHeaders', headers)}
+                />
+
+                <div>
+                  <Label htmlFor="responseFormat">Response Format</Label>
+                  <Select
+                    value={formData.responseFormat}
+                    onValueChange={(value: ResponseFormat) => handleInputChange('responseFormat', value)}
+                  >
+                    <SelectTrigger className="mt-1">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="auto">Auto</SelectItem>
+                      <SelectItem value="text">Text</SelectItem>
+                      <SelectItem value="json">JSON</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <p className="text-xs text-muted-foreground mt-1">
+                    How the AI should format its responses
+                  </p>
+                </div>
+
+                <div>
+                  <Label htmlFor="dailyLimit">Daily Usage Hint</Label>
+                  <Input
+                    id="dailyLimit"
+                    type="number"
+                    value={formData.dailyLimit || ''}
+                    onChange={(e) => handleInputChange('dailyLimit', e.target.value ? parseInt(e.target.value) : undefined)}
+                    placeholder="e.g., 100"
+                    className="mt-1"
+                  />
+                  <p className="text-xs text-muted-foreground mt-1">
+                    Personal reminder for your daily usage limit
+                  </p>
+                </div>
+              </div>
+            )}
           </div>
 
           <Separator />
@@ -386,35 +425,81 @@ export function MyLlmSettingsCard({ adminEnforced = false, allowedProviders }: M
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-6">
-        <div className="grid grid-cols-2 gap-4">
-          <div>
-            <Label className="text-sm text-muted-foreground">Provider</Label>
-            <p className="font-medium">{PROVIDER_LABELS[config.provider]}</p>
+        {/* Essential Info - Always Visible */}
+        <div className="space-y-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <Label className="text-sm text-muted-foreground">Provider & Model</Label>
+              <p className="font-medium text-lg">
+                {PROVIDER_LABELS[config.provider]} • {config.model}
+              </p>
+            </div>
+            <div className="text-right">
+              <Label className="text-sm text-muted-foreground">Usage Today</Label>
+              <div className="flex items-center gap-2 justify-end">
+                <span className="font-medium text-lg">{config.usageToday}</span>
+                {config.dailyLimit && (
+                  <Badge variant="outline" className="text-xs">
+                    / {config.dailyLimit}
+                  </Badge>
+                )}
+              </div>
+            </div>
           </div>
-          <div>
-            <Label className="text-sm text-muted-foreground">Model</Label>
-            <p className="font-medium">{config.model}</p>
-          </div>
-          <div>
-            <Label className="text-sm text-muted-foreground">API Key</Label>
-            <p className="font-mono text-sm">****{config.keyLastFour}</p>
-          </div>
-          <div>
-            <Label className="text-sm text-muted-foreground">Last Validated</Label>
-            <p className="text-sm">{new Date(config.lastValidatedAt).toLocaleDateString()}</p>
-          </div>
-          <div>
-            <Label className="text-sm text-muted-foreground">Usage Today</Label>
+
+          <div className="flex items-center justify-between text-sm">
             <div className="flex items-center gap-2">
-              <span className="font-medium">{config.usageToday}</span>
-              {config.dailyLimit && (
-                <Badge variant="outline" className="text-xs">
-                  / {config.dailyLimit}
-                </Badge>
-              )}
+              <span className="text-muted-foreground">API Key:</span>
+              <span className="font-mono">****{config.keyLastFour}</span>
+            </div>
+            <div className="text-muted-foreground">
+              Last validated: {new Date(config.lastValidatedAt).toLocaleDateString()}
             </div>
           </div>
         </div>
+
+        {/* Details Toggle */}
+        <div>
+          <Button
+            type="button"
+            variant="ghost"
+            onClick={() => setShowDetails(!showDetails)}
+            className="w-full justify-between p-3 h-auto border border-dashed border-gray-300 hover:border-gray-400 hover:bg-gray-50"
+          >
+            <span className="text-sm font-medium text-gray-700">
+              {showDetails ? 'Hide Details' : 'View Details'}
+            </span>
+            {showDetails ? (
+              <ChevronUp className="h-4 w-4 text-gray-500" />
+            ) : (
+              <ChevronDown className="h-4 w-4 text-gray-500" />
+            )}
+          </Button>
+        </div>
+
+        {/* Detailed Info - Conditionally Visible */}
+        {showDetails && (
+          <div className="space-y-4 pt-2 border-t border-gray-200">
+            <div className="grid grid-cols-2 gap-4 text-sm">
+              {config.baseUrl && (
+                <div>
+                  <Label className="text-xs text-muted-foreground">Base URL</Label>
+                  <p className="font-mono text-xs break-all">{config.baseUrl}</p>
+                </div>
+              )}
+              <div>
+                <Label className="text-xs text-muted-foreground">Last Validated</Label>
+                <p className="text-xs">{new Date(config.lastValidatedAt).toLocaleString()}</p>
+              </div>
+              {config.dailyLimit && (
+                <div>
+                  <Label className="text-xs text-muted-foreground">Daily Limit</Label>
+                  <p className="text-xs">{config.dailyLimit} requests</p>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
 
         <Alert>
           <Sparkles className="h-4 w-4" />
