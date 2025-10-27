@@ -258,7 +258,8 @@ class ApiClient {
   // ============================================================================
 
   private async request<T>(endpoint: string, options?: RequestInit): Promise<T> {
-    const url = `${this.baseUrl}${endpoint}`;
+    // Use Next.js proxy routes for all API calls to avoid CSP violations
+    const url = endpoint.startsWith('/api/') ? endpoint : `${this.baseUrl}${endpoint}`;
 
     const headers: Record<string, string> = {
       'Content-Type': 'application/json',
