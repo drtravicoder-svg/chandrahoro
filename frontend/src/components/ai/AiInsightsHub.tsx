@@ -15,7 +15,7 @@ import { AiModuleModal } from './AiModuleModal';
 import { loadAiModules, getModuleCategories, filterModules } from '@/lib/ai/registry';
 import type { AiInsightsHubProps, LoadedAiModule, AiModuleFilters } from '@/lib/ai/types';
 
-export function AiInsightsHub({ chartData, birthDetails, preferences, user }: AiInsightsHubProps) {
+export default function AiInsightsHub({ chartData, birthDetails, preferences, user }: AiInsightsHubProps) {
   const [modules, setModules] = useState<LoadedAiModule[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string>('');
