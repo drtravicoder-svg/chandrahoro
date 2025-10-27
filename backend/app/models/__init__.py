@@ -7,6 +7,7 @@ from app.models.calibration_models import CalibrationEntry, CalibrationFactor, J
 from app.models.synergy_models import ProfileLink, SynergyAnalysis, RelationshipTypeEnum
 from app.models.corporate_models import Organization, CorporateRole, Candidate, Team, CandidateStatusEnum
 from app.models.research_models import StockUniverse, ResearchSession, AstroFeature, Prediction, AuditLog
+from app.models.llm_models import LlmConfig, LlmAdminDefaults, LlmUserAccess, LlmAuditLog, LlmProvider, ResponseFormat, AuditAction
 
 __all__ = [
     # Base
@@ -42,4 +43,12 @@ __all__ = [
     "AstroFeature",
     "Prediction",
     "AuditLog",
+    # LLM
+    "LlmConfig",
+    "LlmAdminDefaults",
+    "LlmUserAccess",
+    "LlmAuditLog",
+    "LlmProvider",
+    "ResponseFormat",
+    "AuditAction",
 ]
