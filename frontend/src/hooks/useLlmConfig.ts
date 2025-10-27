@@ -45,12 +45,12 @@ export function useLlmConfig() {
         throw new Error(`Failed to load config: ${response.status}`);
       }
       
-      const data: ApiResponse<{ config?: LlmConfigSummary }> = await response.json();
-      
+      const config: LlmConfigSummary | null = await response.json();
+
       setState(prev => ({
         ...prev,
         loading: false,
-        config: data.data?.config || null
+        config: config
       }));
     } catch (err) {
       setState(prev => ({
