@@ -45,7 +45,7 @@ export function useAdminLlm() {
     setState(prev => ({ ...prev, loading: true, error: null }));
     
     try {
-      const response = await fetch(`${API_URL}/api/llm/admin/defaults`, {
+      const response = await fetch(`/api/v1/llm/admin/defaults`, {
         headers: getAuthHeaders()
       });
       
@@ -73,7 +73,7 @@ export function useAdminLlm() {
     setState(prev => ({ ...prev, saving: true, error: null }));
     
     try {
-      const response = await fetch(`${API_URL}/api/llm/admin/defaults`, {
+      const response = await fetch(`/api/v1/llm/admin/defaults`, {
         method: 'POST',
         headers: getAuthHeaders(),
         body: JSON.stringify(defaults)
@@ -115,7 +115,7 @@ export function useAdminLlm() {
         page: page.toString()
       });
       
-      const response = await fetch(`${API_URL}/api/llm/admin/users?${params}`, {
+      const response = await fetch(`/api/v1/llm/admin/users?${params}`, {
         headers: getAuthHeaders()
       });
       
@@ -146,7 +146,7 @@ export function useAdminLlm() {
 
   const toggleUserByok = useCallback(async (userId: string): Promise<boolean> => {
     try {
-      const response = await fetch(`${API_URL}/api/llm/admin/users/${userId}/toggle-byok`, {
+      const response = await fetch(`/api/v1/llm/admin/users/${userId}/toggle-byok`, {
         method: 'POST',
         headers: getAuthHeaders()
       });
@@ -176,7 +176,7 @@ export function useAdminLlm() {
 
   const setUserCap = useCallback(async (userId: string, quota: number): Promise<boolean> => {
     try {
-      const response = await fetch(`${API_URL}/api/llm/admin/users/${userId}/set-cap`, {
+      const response = await fetch(`/api/v1/llm/admin/users/${userId}/set-cap`, {
         method: 'POST',
         headers: getAuthHeaders(),
         body: JSON.stringify({ quota })
@@ -216,7 +216,7 @@ export function useAdminLlm() {
         page: page.toString()
       });
       
-      const response = await fetch(`${API_URL}/api/llm/admin/audit?${params}`, {
+      const response = await fetch(`/api/v1/llm/admin/audit?${params}`, {
         headers: getAuthHeaders()
       });
       
@@ -247,7 +247,7 @@ export function useAdminLlm() {
 
   const exportUsersCSV = useCallback(async (): Promise<string | null> => {
     try {
-      const response = await fetch(`${API_URL}/api/llm/admin/users/export`, {
+      const response = await fetch(`/api/v1/llm/admin/users/export`, {
         headers: getAuthHeaders()
       });
       

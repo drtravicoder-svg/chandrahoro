@@ -37,7 +37,7 @@ export function useLlmConfig() {
     setState(prev => ({ ...prev, loading: true, error: null }));
     
     try {
-      const response = await fetch(`${API_URL}/api/llm/me`, {
+      const response = await fetch(`/api/v1/llm/me`, {
         headers: getAuthHeaders()
       });
       
@@ -65,7 +65,7 @@ export function useLlmConfig() {
     setState(prev => ({ ...prev, testing: true, testResult: null }));
     
     try {
-      const response = await fetch(`${API_URL}/api/llm/test`, {
+      const response = await fetch(`/api/v1/llm/test`, {
         method: 'POST',
         headers: getAuthHeaders(),
         body: JSON.stringify(input)
@@ -100,7 +100,7 @@ export function useLlmConfig() {
     setState(prev => ({ ...prev, saving: true, error: null }));
     
     try {
-      const response = await fetch(`${API_URL}/api/llm/save`, {
+      const response = await fetch(`/api/v1/llm/save`, {
         method: 'POST',
         headers: getAuthHeaders(),
         body: JSON.stringify(input)
@@ -136,7 +136,7 @@ export function useLlmConfig() {
     setState(prev => ({ ...prev, rotating: true, error: null }));
     
     try {
-      const response = await fetch(`${API_URL}/api/llm/rotate`, {
+      const response = await fetch(`/api/v1/llm/rotate`, {
         method: 'POST',
         headers: getAuthHeaders()
       });
@@ -171,7 +171,7 @@ export function useLlmConfig() {
     setState(prev => ({ ...prev, deleting: true, error: null }));
     
     try {
-      const response = await fetch(`${API_URL}/api/llm/me`, {
+      const response = await fetch(`/api/v1/llm/me`, {
         method: 'DELETE',
         headers: getAuthHeaders()
       });
