@@ -1,4 +1,4 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useEffect } from 'react';
 import { Calendar, Clock, User, MapPin, Settings } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -10,7 +10,8 @@ import LocationSearch from './LocationSearch';
 import PreferencesPanel from './PreferencesPanel';
 import { LoadingSpinner } from '@/components/ui/loading';
 import { ErrorAlert } from '@/components/ui/error-alert';
-import { BirthDetails, ChartPreferences } from '@/lib/api';
+import { BirthDetails, ChartPreferences, apiClient } from '@/lib/api';
+import { useAuth } from '@/contexts/AuthContext';
 
 interface LocationResult {
   name: string;
@@ -34,11 +35,15 @@ export default function BirthDetailsForm({
   error,
   initialData
 }: BirthDetailsFormProps) {
+  const { user, isAuthenticated } = useAuth();
+  const [loadingSavedData, setLoadingSavedData] = useState(false);
+  const [savedCharts, setSavedCharts] = useState<any[]>([]);
+
   const [formData, setFormData] = useState<BirthDetails>({
-    name: initialData?.name || 'Test User',
-    date: initialData?.date || '1980-01-01',
-    time: initialData?.time || '12:00',
-    time_unknown: initialData?.time_unknown ?? false, // Use nullish coalescing to ensure boolean
+    name: initialData?.name || '',
+    date: initialData?.date || '',
+    time: initialData?.time || '',
+    time_unknown: initialData?.time_unknown ?? false,
     latitude: initialData?.latitude || 0,
     longitude: initialData?.longitude || 0,
     timezone: initialData?.timezone || 'UTC',
@@ -52,6 +57,40 @@ export default function BirthDetailsForm({
     divisional_charts: ['D1', 'D9', 'D10'],
     enable_ai: false
   });
+
+  // Fetch saved birth details for authenticated users
+  useEffect(() => {
+    const fetchSavedCharts = async () => {
+      if (isAuthenticated && !initialData) {
+        try {
+          setLoadingSavedData(true);
+          const charts = await apiClient.listCharts(0, 5); // Get last 5 charts
+          setSavedCharts(charts);
+
+          // Auto-populate with the most recent chart if available
+          if (charts.length > 0) {
+            const mostRecent = charts[0];
+            setFormData({
+              name: mostRecent.name || '',
+              date: mostRecent.birth_date || '',
+              time: mostRecent.birth_time || '',
+              time_unknown: !mostRecent.birth_time,
+              latitude: mostRecent.birth_latitude || 0,
+              longitude: mostRecent.birth_longitude || 0,
+              timezone: mostRecent.birth_timezone || 'UTC',
+              location_name: mostRecent.birth_location || ''
+            });
+          }
+        } catch (error) {
+          console.error('Failed to fetch saved charts:', error);
+        } finally {
+          setLoadingSavedData(false);
+        }
+      }
+    };
+
+    fetchSavedCharts();
+  }, [isAuthenticated, initialData]);
 
   const [validationErrors, setValidationErrors] = useState<Record<string, string>>({});
   const [activeTab, setActiveTab] = useState('basic');
@@ -125,13 +164,34 @@ export default function BirthDetailsForm({
     }
   }, [validationErrors]);
 
-  const handleSubmit = useCallback((e: React.FormEvent) => {
+  const handleSubmit = useCallback(async (e: React.FormEvent) => {
     e.preventDefault();
 
     if (validateForm()) {
+      // Save birth details for authenticated users
+      if (isAuthenticated) {
+        try {
+          await apiClient.createChart({
+            name: formData.name || 'My Chart',
+            birth_date: formData.date,
+            birth_time: formData.time_unknown ? undefined : formData.time,
+            birth_latitude: formData.latitude,
+            birth_longitude: formData.longitude,
+            birth_timezone: formData.timezone,
+            birth_location: formData.location_name,
+            ayanamsha: preferences.ayanamsha,
+            house_system: preferences.house_system,
+            chart_style: preferences.chart_style,
+          });
+        } catch (error) {
+          console.error('Failed to save birth details:', error);
+          // Continue with chart generation even if save fails
+        }
+      }
+
       onSubmit(formData, preferences);
     }
-  }, [formData, preferences, validateForm, onSubmit]);
+  }, [formData, preferences, validateForm, onSubmit, isAuthenticated]);
 
   const handleTimeUnknownChange = useCallback((checked: boolean) => {
     handleInputChange('time_unknown', checked);
@@ -175,13 +235,60 @@ export default function BirthDetailsForm({
         )}
 
         {Object.keys(validationErrors).length > 0 && (
-          <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg">
-            <h4 className="text-sm font-medium text-red-800 mb-2">Please fix the following errors:</h4>
-            <ul className="text-sm text-red-700 space-y-1">
+          <div className="mb-6 p-4 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg">
+            <h4 className="text-sm font-medium text-red-800 dark:text-red-200 mb-2">Please fix the following errors:</h4>
+            <ul className="text-sm text-red-700 dark:text-red-300 space-y-1">
               {Object.entries(validationErrors).map(([field, message]) => (
                 <li key={field}>• {message}</li>
               ))}
             </ul>
+          </div>
+        )}
+
+        {/* Saved Charts Section for Authenticated Users */}
+        {isAuthenticated && savedCharts.length > 0 && (
+          <div className="mb-6 p-4 bg-saffron-50 border border-saffron-200 rounded-lg dark:bg-saffron-900/20 dark:border-saffron-800">
+            <h4 className="text-sm font-medium text-saffron-800 dark:text-saffron-400 mb-3">
+              Your Saved Birth Details
+            </h4>
+            <div className="space-y-2">
+              {savedCharts.slice(0, 3).map((chart) => (
+                <button
+                  key={chart.id}
+                  type="button"
+                  onClick={() => {
+                    setFormData({
+                      name: chart.name || '',
+                      date: chart.birth_date || '',
+                      time: chart.birth_time || '',
+                      time_unknown: !chart.birth_time,
+                      latitude: chart.birth_latitude || 0,
+                      longitude: chart.birth_longitude || 0,
+                      timezone: chart.birth_timezone || 'UTC',
+                      location_name: chart.birth_location || ''
+                    });
+                  }}
+                  className="w-full text-left p-3 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-md hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
+                >
+                  <div className="font-medium text-gray-900 dark:text-white">
+                    {chart.name || 'Unnamed Chart'}
+                  </div>
+                  <div className="text-sm text-gray-600 dark:text-gray-400">
+                    {chart.birth_date} • {chart.birth_location}
+                  </div>
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Loading indicator for saved data */}
+        {loadingSavedData && (
+          <div className="mb-6 p-4 bg-gray-50 border border-gray-200 rounded-lg dark:bg-gray-800 dark:border-gray-700">
+            <div className="flex items-center gap-2">
+              <LoadingSpinner size="sm" />
+              <span className="text-sm text-gray-600 dark:text-gray-400">Loading your saved birth details...</span>
+            </div>
           </div>
         )}
 

@@ -30,7 +30,7 @@
 - **Framework**: FastAPI 0.104.1
 - **Language**: Python 3.13
 - **Async Runtime**: Uvicorn
-- **Database**: PostgreSQL (optional, for user data)
+- **Database**: MySQL 8.0+ with SQLAlchemy ORM
 - **Caching**: Redis (optional, for performance)
 - **Ephemeris**: Swiss Ephemeris (pyswisseph)
 
@@ -61,7 +61,7 @@
 ### Backend Deployment Options
 
 #### Option 1: **Railway** (Recommended for FastAPI)
-- **Pros**: Simple deployment, good free tier, PostgreSQL included
+- **Pros**: Simple deployment, good free tier, MySQL 8.0+ included
 - **Cons**: Smaller community than AWS
 - **Cost**: Free tier available, $5+/month for production
 - **Setup Time**: 10 minutes
@@ -143,8 +143,9 @@ pytest
                     ┌────────────┴────────────┐
                     │                         │
                 ┌───▼────┐            ┌──────▼──────┐
-                │PostgreSQL           │   Redis    │
+                │MySQL 8.0+           │   Redis    │
                 │(User Data)          │ (Cache)    │
+                │(Prisma ORM)         │            │
                 └────────┘            └────────────┘
 ```
 
@@ -221,9 +222,10 @@ REDIS_HOST=redis_service_host
 REDIS_PORT=6379
 ```
 
-#### 2.5 Add PostgreSQL Database (Optional)
-1. Click "Add Service" → "Database" → "PostgreSQL"
+#### 2.5 Add MySQL Database (Optional)
+1. Click "Add Service" → "Database" → "MySQL"
 2. Railway will automatically set DATABASE_URL
+3. Ensure MySQL 8.0+ is selected for JSON support
 
 #### 2.6 Add Redis Cache (Optional)
 1. Click "Add Service" → "Database" → "Redis"

@@ -160,10 +160,10 @@ export const InlineErrorAlert: React.FC<{
   type?: 'error' | 'warning';
   className?: string;
 }> = ({ message, type = 'error', className = '' }) => {
-  const bgColor = type === 'warning' ? 'bg-yellow-50 border-yellow-200' : 'bg-red-50 border-red-200';
-  const textColor = type === 'warning' ? 'text-yellow-800' : 'text-red-800';
-  const iconColor = type === 'warning' ? 'text-yellow-600' : 'text-red-600';
-  
+  const bgColor = type === 'warning' ? 'bg-yellow-50 dark:bg-yellow-900/20 border-yellow-200 dark:border-yellow-800' : 'bg-red-50 dark:bg-red-900/20 border-red-200 dark:border-red-800';
+  const textColor = type === 'warning' ? 'text-yellow-800 dark:text-yellow-200' : 'text-red-800 dark:text-red-200';
+  const iconColor = type === 'warning' ? 'text-yellow-600 dark:text-yellow-400' : 'text-red-600 dark:text-red-400';
+
   return (
     <div className={`p-3 rounded-lg border ${bgColor} ${className}`}>
       <div className="flex items-start space-x-2">

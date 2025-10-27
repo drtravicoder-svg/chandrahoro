@@ -1,17 +1,17 @@
 import React, { useState } from 'react';
 import Head from 'next/head';
 import Link from 'next/link';
+import Image from 'next/image';
 import { useRouter } from 'next/router';
 import { BrandMark } from '@/components/BrandMark';
-import { Mascot } from '@/components/Mascot';
 import { SaffronButton } from '@/components/SaffronButton';
 import { Field } from '@/components/Field';
-import { apiClient } from '@/lib/api';
+import { useAuth } from '@/contexts/AuthContext';
 
 export default function RegisterPage() {
   const router = useRouter();
+  const { register } = useAuth();
   const [email, setEmail] = useState('');
-  const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [fullName, setFullName] = useState('');
@@ -27,7 +27,7 @@ export default function RegisterPage() {
 
     try {
       // Validate inputs
-      if (!email || !username || !password || !confirmPassword) {
+      if (!email || !password || !confirmPassword || !fullName) {
         setError('Please fill in all required fields');
         setIsLoading(false);
         return;
@@ -46,18 +46,17 @@ export default function RegisterPage() {
       }
 
       // Call register API
-      await apiClient.register({
+      await register({
         email,
-        username,
         password,
-        full_name: fullName || undefined,
+        full_name: fullName,
       });
 
       setSuccess('Registration successful! Redirecting...');
-      
+
       // Redirect to home page after 1 second
       setTimeout(() => {
-        router.push('/');
+        router.push('/home');
       }, 1000);
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : 'Failed to register. Please try again.';
@@ -75,31 +74,32 @@ export default function RegisterPage() {
         <meta name="viewport" content="width=device-width, initial-scale=1" />
       </Head>
 
-      <div className="min-h-screen bg-gradient-to-br from-sand to-offwhite dark:from-ink-80 dark:to-charcoal flex items-center justify-center p-4">
-        {/* Background mandala watermark */}
-        <div className="absolute inset-0 opacity-5 pointer-events-none">
-          <svg
-            viewBox="0 0 200 200"
-            className="w-full h-full"
-            fill="none"
-            xmlns="http://www.w3.org/2000/svg"
-          >
-            <circle cx="100" cy="100" r="95" stroke="currentColor" strokeWidth="1" />
-            <circle cx="100" cy="100" r="80" stroke="currentColor" strokeWidth="1" opacity="0.7" />
-            <circle cx="100" cy="100" r="65" stroke="currentColor" strokeWidth="1" opacity="0.5" />
-          </svg>
+      {/* Full Viewport Two Column Layout: Image Left (50%), Registration Form Right (50%) */}
+      <div className="flex flex-col lg:flex-row min-h-screen w-full">
+        {/* Left Section: Registration Page Image - 50% Width */}
+        <div className="flex-1 w-full lg:w-1/2 h-64 lg:h-screen overflow-hidden relative bg-gradient-to-br from-saffron-50 to-orange-50 dark:from-saffron-900/20 dark:to-orange-900/20">
+          <Image
+            src="/images/register.png"
+            alt="ChandraHoro - Registration Page"
+            width={800}
+            height={600}
+            className="w-full h-full object-cover object-center"
+            priority
+          />
         </div>
 
-        <div className="w-full max-w-6xl grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12 items-center relative z-10">
-          {/* Left side - Register form */}
-          <div className="flex flex-col gap-8">
+        {/* Right Section: Registration Form - 50% Width */}
+        <div className="flex-1 w-full lg:w-1/2 h-auto lg:h-screen flex items-center justify-center p-6 lg:p-10 bg-white dark:bg-gray-900">
+          <div className="w-full max-w-lg">
             {/* Logo */}
-            <Link href="/">
-              <BrandMark size="md" showText={true} />
-            </Link>
+            <div className="mb-8 text-center lg:text-left">
+              <Link href="/">
+                <BrandMark size="md" showText={true} />
+              </Link>
+            </div>
 
-            {/* Form container */}
-            <div className="glass-light dark:glass-dark rounded-2xl p-8 md:p-10">
+            {/* Registration Form Container */}
+            <div className="space-y-6">
               <h1 className="font-poppins text-2xl md:text-3xl font-bold text-charcoal dark:text-white mb-2">
                 Create Account
               </h1>
@@ -133,20 +133,12 @@ export default function RegisterPage() {
                 />
 
                 <Field
-                  label="Username"
-                  type="text"
-                  placeholder="your_username"
-                  value={username}
-                  onChange={(e) => setUsername(e.target.value)}
-                  required
-                />
-
-                <Field
-                  label="Full Name (Optional)"
+                  label="Full Name"
                   type="text"
                   placeholder="Your Full Name"
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
+                  required
                 />
 
                 <Field
@@ -187,11 +179,6 @@ export default function RegisterPage() {
                 </Link>
               </p>
             </div>
-          </div>
-
-          {/* Right side - Mascot (hidden on mobile) */}
-          <div className="hidden lg:flex justify-center items-center relative">
-            <Mascot size="xl" animate={true} showConfetti={false} />
           </div>
         </div>
       </div>

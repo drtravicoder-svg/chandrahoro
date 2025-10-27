@@ -203,17 +203,17 @@ export default function DivisionalChartVisualization({
     ];
 
     return (
-      <div className={`grid grid-cols-4 gap-2 ${sizeClasses.container} mx-auto border-2 border-gray-300`}>
+      <div className={`grid grid-cols-4 gap-2 ${sizeClasses.container} mx-auto border-2 border-gray-300 dark:border-gray-600`}>
         {signLayout.flat().map((signNum, index) => {
           if (signNum === null) {
-            return <div key={`empty-${index}`} className="border border-gray-200 bg-gray-50"></div>;
+            return <div key={`empty-${index}`} className="border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800"></div>;
           }
 
           const sign = SIGNS[signNum - 1];
           const signPlanets = planetsBySign[signNum] || [];
 
           return (
-            <div key={`south-sign-${signNum}`} className="border border-gray-300 p-2 bg-white relative min-h-[80px] flex flex-col">
+            <div key={`south-sign-${signNum}`} className="border border-gray-300 dark:border-gray-600 p-2 bg-white dark:bg-gray-800 relative min-h-[80px] flex flex-col">
               {/* Sign number */}
               <div className={`absolute top-1 left-1 ${sizeClasses.text} font-bold text-gray-600`}>
                 {signNum}

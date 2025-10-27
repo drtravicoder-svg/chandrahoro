@@ -317,6 +317,10 @@
     @apply backdrop-blur-xl bg-ink-80/60 border border-white/10;
   }
 
+  .glass {
+    @apply backdrop-blur-xl bg-white/65 border border-white/20 dark:bg-ink-80/60 dark:border-white/10;
+  }
+
   .saffron-gradient {
     @apply bg-gradient-to-r from-saffron-400 to-saffron-600;
   }
@@ -579,5 +583,170 @@
       outline-width: 3px;
       box-shadow: none;
     }
+  }
+}
+
+/* Mobile-specific optimizations */
+@layer utilities {
+  /* Touch-friendly targets */
+  @media (max-width: 768px) {
+    button, a, [role="button"], input[type="submit"], input[type="button"] {
+      min-height: 44px;
+      min-width: 44px;
+    }
+
+    /* Prevent text size adjustment on orientation change */
+    html {
+      -webkit-text-size-adjust: 100%;
+      text-size-adjust: 100%;
+    }
+
+    /* Smooth scrolling and touch optimization */
+    * {
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Safe area insets for notched devices */
+    body {
+      padding-top: env(safe-area-inset-top);
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+
+    /* Mobile-optimized form elements */
+    input, select, textarea {
+      font-size: 16px !important; /* Prevent zoom on input focus (iOS) */
+      border-radius: 8px;
+      padding: 12px 16px;
+    }
+
+    /* Mobile-optimized buttons */
+    button {
+      padding: 12px 24px;
+      border-radius: 8px;
+      font-size: 16px;
+      font-weight: 500;
+    }
+
+    /* Mobile-optimized cards */
+    .mobile-card {
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+
+    /* Mobile navigation spacing */
+    .mobile-nav-spacing {
+      padding-bottom: 80px; /* Space for bottom navigation */
+    }
+  }
+
+  /* Landscape mode optimizations */
+  @media (max-width: 768px) and (orientation: landscape) {
+    .mobile-nav-spacing {
+      padding-bottom: 60px; /* Reduced spacing in landscape */
+    }
+
+    /* Adjust header sizes for landscape */
+    h1 { font-size: 1.5rem; }
+    h2 { font-size: 1.25rem; }
+    h3 { font-size: 1.125rem; }
+  }
+
+  /* iOS-specific optimizations */
+  @supports (-webkit-touch-callout: none) {
+    /* iOS Safari specific styles */
+    input, textarea {
+      -webkit-appearance: none;
+      border-radius: 8px;
+    }
+
+    /* Fix for iOS Safari bottom safe area with bottom nav */
+    .ios-bottom-nav-fix {
+      padding-bottom: calc(80px + env(safe-area-inset-bottom));
+    }
+  }
+
+  /* Android-specific optimizations */
+  @media (max-width: 768px) {
+    /* Android Chrome specific styles */
+    input[type="date"], input[type="time"] {
+      -webkit-appearance: none;
+      appearance: none;
+    }
+  }
+
+  /* PWA-specific styles */
+  @media (display-mode: standalone) {
+    /* PWA fullscreen mode adjustments */
+    body {
+      padding-top: env(safe-area-inset-top);
+    }
+
+    .pwa-header {
+      padding-top: calc(16px + env(safe-area-inset-top));
+    }
+  }
+}
+
+/* Accessibility Enhancements */
+@layer utilities {
+  /* Screen reader only content */
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  .sr-only:focus {
+    position: static;
+    width: auto;
+    height: auto;
+    padding: inherit;
+    margin: inherit;
+    overflow: visible;
+    clip: auto;
+    white-space: normal;
+  }
+
+  /* High contrast mode */
+  .high-contrast {
+    --background: 255 255 255;
+    --foreground: 0 0 0;
+    --muted: 240 240 240;
+    --muted-foreground: 64 64 64;
+    --border: 128 128 128;
+  }
+
+  .high-contrast.dark {
+    --background: 0 0 0;
+    --foreground: 255 255 255;
+    --muted: 32 32 32;
+    --muted-foreground: 192 192 192;
+    --border: 128 128 128;
+  }
+
+  /* Font size adjustments */
+  .font-large {
+    font-size: 1.125rem; /* 18px base instead of 16px */
+  }
+
+  .font-extra-large {
+    font-size: 1.25rem; /* 20px base instead of 16px */
+  }
+
+  /* Reduced motion */
+  .reduce-motion *,
+  .reduce-motion *::before,
+  .reduce-motion *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }

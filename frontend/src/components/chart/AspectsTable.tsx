@@ -67,19 +67,19 @@ const AspectsTable: React.FC<AspectsTableProps> = ({ aspects, aspectSummary }) =
 
   const getAspectBadgeColor = (aspect: Aspect) => {
     if (aspect.benefic) {
-      return aspect.aspect_strength >= 0.7 ? 'bg-green-100 text-green-800' : 'bg-green-50 text-green-700';
+      return aspect.aspect_strength >= 0.7 ? 'bg-green-100 dark:bg-green-900/30 text-green-800 dark:text-green-200' : 'bg-green-50 dark:bg-green-900/20 text-green-700 dark:text-green-300';
     } else {
-      return aspect.aspect_strength >= 0.7 ? 'bg-red-100 text-red-800' : 'bg-red-50 text-red-700';
+      return aspect.aspect_strength >= 0.7 ? 'bg-red-100 dark:bg-red-900/30 text-red-800 dark:text-red-200' : 'bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-300';
     }
   };
 
   const getStrengthBar = (strength: number) => {
     const percentage = strength * 100;
     const color = strength >= 0.7 ? 'bg-blue-500' : strength >= 0.4 ? 'bg-yellow-500' : 'bg-gray-400';
-    
+
     return (
-      <div className="w-full bg-gray-200 rounded-full h-2">
-        <div 
+      <div className="w-full bg-gray-200 dark:bg-gray-700 rounded-full h-2">
+        <div
           className={`h-2 rounded-full ${color}`}
           style={{ width: `${percentage}%` }}
         />

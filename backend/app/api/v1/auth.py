@@ -21,7 +21,7 @@ router = APIRouter()
 class RegisterRequest(BaseModel):
     """User registration request."""
     email: EmailStr
-    username: str = Field(..., min_length=3, max_length=50)
+    username: Optional[str] = Field(None, min_length=3, max_length=50)
     password: str = Field(..., min_length=8)
     full_name: Optional[str] = None
 
@@ -114,10 +114,13 @@ async def register(
         )
     
     try:
+        # Auto-generate username from email if not provided
+        username = request.username or request.email.split('@')[0]
+
         user, access_token, refresh_token = await AuthService.register_user(
             db=db,
             email=request.email,
-            username=request.username,
+            username=username,
             password=request.password,
             full_name=request.full_name,
         )

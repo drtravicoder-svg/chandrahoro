@@ -108,7 +108,7 @@ export default function SouthIndianChart({ chartData, size = 400 }: SouthIndianC
         width={size}
         height={size}
         viewBox="0 0 100 100"
-        className="border border-gray-300 bg-white"
+        className="border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800"
       >
         {/* Chart outline - square grid */}
         <rect
@@ -304,8 +304,8 @@ export default function SouthIndianChart({ chartData, size = 400 }: SouthIndianC
         </div>
 
         {/* Color coding explanation */}
-        <div className="mt-4 p-3 bg-gray-50 rounded-lg">
-          <h4 className="font-medium mb-2">Color Coding:</h4>
+        <div className="mt-4 p-3 bg-gray-50 dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700">
+          <h4 className="font-medium mb-2 text-gray-900 dark:text-white">Color Coding:</h4>
           <div className="grid grid-cols-2 gap-2 text-xs">
             <div className="flex items-center gap-2">
               <div className="w-3 h-3 bg-blue-500 rounded"></div>

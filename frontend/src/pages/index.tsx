@@ -1,162 +1,117 @@
-import React, { useState, useCallback, useEffect } from 'react';
+import React from 'react';
 import Head from 'next/head';
-import { useRouter } from 'next/router';
-import { AlertCircle } from 'lucide-react';
-import BirthDetailsForm from '@/components/forms/BirthDetailsForm';
-import { LoadingSpinner } from '@/components/ui/loading';
-import { ErrorAlert } from '@/components/ui/error-alert';
-import { BirthDetails, ChartPreferences, ChartData, apiClient, UserInfo } from '@/lib/api';
-import { MainNav } from '@/components/MainNav';
-import { Footer } from '@/components/Footer';
-import { SaffronButton } from '@/components/SaffronButton';
 import Image from 'next/image';
+import Link from 'next/link';
+import { SaffronButton } from '@/components/SaffronButton';
+import { BrandMark } from '@/components/BrandMark';
 
-export default function Home() {
-  const router = useRouter();
-  const [isGenerating, setIsGenerating] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [user, setUser] = useState<UserInfo | null>(null);
-  const [isGuest, setIsGuest] = useState(false);
-
-  // Initialize user info on mount
-  useEffect(() => {
-    const userInfo = apiClient.getUserInfo();
-    if (userInfo) {
-      setUser(userInfo);
-      setIsGuest(userInfo.id === 'guest-demo-user');
-    }
-  }, []);
-
-  const handleChartGeneration = useCallback(async (
-    birthDetails: BirthDetails,
-    preferences: ChartPreferences
-  ) => {
-    try {
-      setIsGenerating(true);
-      setError(null);
-
-      // Format the time to include seconds if not present
-      const formattedBirthDetails = {
-        ...birthDetails,
-        time: birthDetails.time && !birthDetails.time_unknown
-          ? (birthDetails.time.includes(':') && birthDetails.time.split(':').length === 2
-             ? `${birthDetails.time}:00`
-             : birthDetails.time)
-          : birthDetails.time
-      };
-
-      // Generate the chart
-      const response = await apiClient.calculateChart({
-        birth_details: formattedBirthDetails,
-        preferences
-      });
-
-      if (response.success && response.data) {
-        // Store chart data in localStorage for the result page
-        localStorage.setItem('currentChart', JSON.stringify(response.data));
-        localStorage.setItem('chartRequest', JSON.stringify({
-          birth_details: formattedBirthDetails,
-          preferences
-        }));
-
-        // Redirect to the chart result page
-        router.push('/chart/result');
-      } else {
-        setError(response.error || 'Failed to generate chart');
-      }
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to generate chart');
-    } finally {
-      setIsGenerating(false);
-    }
-  }, [router]);
-
+export default function LandingPage() {
   return (
     <>
       <Head>
-        <title>Generate Your Chart - ChandraHoro Vedic Astrology</title>
-        <meta name="description" content="Generate your personalized Vedic astrology birth chart with accurate calculations and AI-powered insights." />
+        <title>ChandraHoro - Vedic Astrology Chart Calculator</title>
+        <meta
+          name="description"
+          content="Discover your cosmic destiny with ChandraHoro. Accurate Vedic astrology charts, AI-powered interpretations, and divisional chart analysis."
+        />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <meta property="og:title" content="ChandraHoro - Vedic Astrology Chart Calculator" />
+        <meta
+          property="og:description"
+          content="Discover your cosmic destiny with ChandraHoro. Accurate Vedic astrology charts, AI-powered interpretations, and divisional chart analysis."
+        />
+        <meta property="og:type" content="website" />
+        <meta name="twitter:card" content="summary_large_image" />
+        <meta name="twitter:title" content="ChandraHoro - Vedic Astrology Chart Calculator" />
+        <meta
+          name="twitter:description"
+          content="Discover your cosmic destiny with ChandraHoro. Accurate Vedic astrology charts, AI-powered interpretations, and divisional chart analysis."
+        />
       </Head>
 
-      <div className="min-h-screen bg-gradient-to-b from-sand to-offwhite dark:from-ink-80 dark:to-charcoal">
-        <MainNav />
+      {/* Full Viewport Two Column Layout: Image Left (50%), Landing Content Right (50%) */}
+      <div className="flex flex-col lg:flex-row min-h-screen w-full">
+        {/* Left Section: Landing Page Image - 50% Width */}
+        <div className="flex-1 w-full lg:w-1/2 h-64 lg:h-screen overflow-hidden relative bg-gradient-to-br from-saffron-50 to-orange-50 dark:from-saffron-900/20 dark:to-orange-900/20">
+          <Image
+            src="/images/parrot-robot.jpg"
+            alt="ChandraHoro - Vedic Astrology with AI Parrot"
+            width={800}
+            height={600}
+            className="w-full h-full object-cover object-center"
+            priority
+          />
+        </div>
 
-        {/* Guest Mode Banner */}
-        {isGuest && (
-          <div className="bg-amber-50 dark:bg-amber-900/20 border-b border-amber-200 dark:border-amber-800">
-            <div className="container mx-auto px-4 py-4 flex items-center gap-3">
-              <AlertCircle className="w-5 h-5 text-amber-600 dark:text-amber-400 flex-shrink-0" />
-              <div className="flex-1">
-                <p className="text-sm text-amber-800 dark:text-amber-200">
-                  <strong>Demo Mode:</strong> You're using guest mode. Charts will be stored locally only.{' '}
-                  <a
-                    href="/login"
-                    className="underline font-semibold hover:no-underline cursor-pointer"
-                    onClick={(e) => {
-                      e.preventDefault();
-                      router.push('/login');
-                    }}
-                  >
-                    Sign in or create an account
-                  </a>
-                  {' '}to save charts permanently.
+        {/* Right Section: Landing Content - 50% Width */}
+        <div className="flex-1 w-full lg:w-1/2 h-auto lg:h-screen flex items-center justify-center p-6 lg:p-10 bg-white dark:bg-gray-900">
+          <div className="w-full max-w-lg text-center lg:text-left">
+            {/* Logo */}
+            <div className="mb-8">
+              <BrandMark size="lg" showText={true} />
+            </div>
+
+            {/* Hero Content */}
+            <div className="space-y-6">
+              {/* Badge */}
+              <div className="inline-flex items-center gap-2 rounded-full bg-saffron-100 px-4 py-2 dark:bg-saffron-900/30">
+                <span className="h-2 w-2 rounded-full bg-saffron-500" />
+                <span className="text-sm font-inter font-500 text-saffron-700 dark:text-saffron-400">
+                  Welcome to Vedic Astrology
+                </span>
+              </div>
+
+              {/* Main Heading */}
+              <h1 className="font-poppins text-3xl md:text-4xl lg:text-5xl font-bold text-charcoal dark:text-white leading-tight">
+                Discover Your{' '}
+                <span className="text-saffron-500 dark:text-saffron-400">Cosmic Destiny</span>
+              </h1>
+
+              {/* Subheading */}
+              <p className="text-lg text-gray-600 dark:text-gray-300 leading-relaxed">
+                Generate accurate Vedic astrology charts with AI-powered interpretations,
+                planetary positions, and comprehensive divisional chart analysis.
+              </p>
+
+              {/* Key Features */}
+              <div className="space-y-3 text-left">
+                <div className="flex items-center gap-3">
+                  <div className="w-2 h-2 rounded-full bg-saffron-500" />
+                  <span className="text-gray-700 dark:text-gray-300">Precise Swiss Ephemeris calculations</span>
+                </div>
+                <div className="flex items-center gap-3">
+                  <div className="w-2 h-2 rounded-full bg-saffron-500" />
+                  <span className="text-gray-700 dark:text-gray-300">AI-powered chart interpretations</span>
+                </div>
+                <div className="flex items-center gap-3">
+                  <div className="w-2 h-2 rounded-full bg-saffron-500" />
+                  <span className="text-gray-700 dark:text-gray-300">Comprehensive divisional charts</span>
+                </div>
+              </div>
+
+              {/* CTA Buttons */}
+              <div className="flex flex-col sm:flex-row gap-4 pt-4">
+                <Link href="/login">
+                  <SaffronButton variant="primary" size="lg" className="w-full sm:w-auto">
+                    Sign In
+                  </SaffronButton>
+                </Link>
+              </div>
+
+              {/* Trust Indicators */}
+              <div className="pt-6 border-t border-gray-200 dark:border-gray-700">
+                <p className="text-sm text-gray-500 dark:text-gray-400 mb-3">
+                  Trusted by astrology enthusiasts worldwide
                 </p>
+                <div className="flex items-center gap-6 text-xs text-gray-400 dark:text-gray-500">
+                  <span>✓ Accurate Calculations</span>
+                  <span>✓ Privacy Protected</span>
+                  <span>✓ Free to Use</span>
+                </div>
               </div>
             </div>
           </div>
-        )}
-
-        {/* Main Content */}
-        <main className="container mx-auto px-4 py-8 md:py-10">
-          {/* Page Header */}
-          <div className="mb-8 text-center">
-            <h1 className="font-poppins text-4xl md:text-5xl font-bold text-charcoal dark:text-white mb-4">
-              Generate Your <span className="text-saffron-500 dark:text-saffron-400">Birth Chart</span>
-            </h1>
-            <p className="text-lg text-gray-600 dark:text-gray-300 max-w-2xl mx-auto">
-              Enter your birth details to generate an accurate Vedic astrology chart with planetary positions, dashas, and AI-powered insights.
-            </p>
-          </div>
-
-          {/* Two Column Layout: Image Left, Form Right */}
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 lg:gap-0 lg:items-start">
-            {/* Left Column: Parrot Robot Image */}
-            <div className="lg:col-span-1 relative w-full h-[532px] flex items-center justify-center bg-gradient-to-br from-saffron-50 to-orange-50 dark:from-saffron-900/20 dark:to-orange-900/20 rounded-2xl p-4 lg:sticky lg:top-8">
-              <Image
-                src="/images/parrot-robot.jpg"
-                alt="ChandraHoro AI Astrology Assistant - Parrot Robot"
-                width={500}
-                height={500}
-                className="w-full h-full object-contain rounded-xl shadow-lg hover:shadow-xl transition-shadow duration-300"
-                priority
-              />
-              {/* Decorative border */}
-              <div className="absolute inset-0 rounded-2xl border-2 border-saffron-200/50 dark:border-saffron-800/50 pointer-events-none"></div>
-            </div>
-
-            {/* Right Column: Birth Details Form */}
-            <div className="lg:col-span-2 flex flex-col justify-center">
-              {error && (
-                <ErrorAlert
-                  message={error}
-                  type="error"
-                  className="mb-6"
-                />
-              )}
-
-              <div className="w-full">
-                <BirthDetailsForm
-                  onSubmit={handleChartGeneration}
-                  isLoading={isGenerating}
-                  error={error || undefined}
-                />
-              </div>
-            </div>
-          </div>
-        </main>
-
-        <Footer />
+        </div>
       </div>
     </>
   );

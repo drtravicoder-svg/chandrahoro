@@ -149,7 +149,7 @@ ENVIRONMENT=production
 DEBUG=False
 API_V1_PREFIX=/api/v1
 BACKEND_CORS_ORIGINS=["https://chandrahoro.com"]
-DATABASE_URL=postgresql://user:pass@db.example.com/chandrahoro
+DATABASE_URL=mysql://user:pass@db.example.com:3306/chandrahoro
 REDIS_URL=redis://cache.example.com:6379
 ANTHROPIC_API_KEY=sk-ant-...
 OPENAI_API_KEY=sk-...
@@ -166,20 +166,21 @@ OPENAI_API_KEY=sk-...
 
 ## 4. Database Setup
 
-### 4.1 PostgreSQL Configuration
+### 4.1 MySQL Configuration
 
 ```sql
 -- Create database
-CREATE DATABASE chandrahoro;
+CREATE DATABASE chandrahoro CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 
 -- Create user
-CREATE USER chandrahoro_user WITH PASSWORD 'secure_password';
+CREATE USER 'chandrahoro_user'@'localhost' IDENTIFIED BY 'secure_password';
 
 -- Grant privileges
-GRANT ALL PRIVILEGES ON DATABASE chandrahoro TO chandrahoro_user;
+GRANT ALL PRIVILEGES ON chandrahoro.* TO 'chandrahoro_user'@'localhost';
+FLUSH PRIVILEGES;
 
 -- Create tables (run migrations)
-alembic upgrade head
+npx prisma migrate deploy
 ```
 
 ### 4.2 Backup Strategy

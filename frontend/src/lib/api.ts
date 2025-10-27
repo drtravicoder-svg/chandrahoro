@@ -31,7 +31,7 @@ export interface LoginRequest {
 
 export interface RegisterRequest {
   email: string;
-  username: string;
+  username?: string;
   password: string;
   full_name?: string;
 }
@@ -438,9 +438,12 @@ class ApiClient {
     // Store tokens
     this.setTokens(response.access_token, response.refresh_token);
 
-    // Fetch and store user info
-    if (response.user) {
-      this.setUserInfo(response.user);
+    // Fetch and store user info after successful registration
+    try {
+      const userInfo = await this.getCurrentUser();
+      this.setUserInfo(userInfo);
+    } catch (error) {
+      console.error('Failed to fetch user info after registration:', error);
     }
 
     return response;
@@ -458,9 +461,12 @@ class ApiClient {
     // Store tokens
     this.setTokens(response.access_token, response.refresh_token);
 
-    // Fetch and store user info
-    if (response.user) {
-      this.setUserInfo(response.user);
+    // Fetch and store user info after successful login
+    try {
+      const userInfo = await this.getCurrentUser();
+      this.setUserInfo(userInfo);
+    } catch (error) {
+      console.error('Failed to fetch user info after login:', error);
     }
 
     return response;
@@ -498,23 +504,7 @@ class ApiClient {
     return user;
   }
 
-  /**
-   * Continue as guest (demo mode)
-   */
-  async continueAsGuest(): Promise<void> {
-    // Create a temporary guest token (empty token for guest mode)
-    const guestToken = 'guest-mode-token';
-    this.setTokens(guestToken);
 
-    // Set guest user info
-    const guestUser: UserInfo = {
-      id: 'guest-demo-user',
-      email: 'guest@demo.local',
-      username: 'guest',
-      role: 'individual',
-    };
-    this.setUserInfo(guestUser);
-  }
 
   // ============================================================================
   // Chart Methods
@@ -531,6 +521,29 @@ class ApiClient {
   // ============================================================================
   // Chart Management Methods
   // ============================================================================
+
+  /**
+   * Create/save a new birth chart
+   */
+  async createChart(chartData: {
+    name?: string;
+    birth_date: string;
+    birth_time?: string;
+    birth_latitude: number;
+    birth_longitude: number;
+    birth_timezone: string;
+    birth_location: string;
+    ayanamsha?: string;
+    house_system?: string;
+    chart_style?: string;
+    is_public?: string;
+    notes?: string;
+  }): Promise<BirthChart> {
+    return this.request<BirthChart>('/api/v1/charts', {
+      method: 'POST',
+      body: JSON.stringify(chartData),
+    });
+  }
 
   /**
    * List user's saved charts

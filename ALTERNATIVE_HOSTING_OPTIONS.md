@@ -5,7 +5,7 @@
 ### Architecture
 - **Frontend:** Vercel (Next.js optimized)
 - **Backend:** Railway (Python/FastAPI)
-- **Database:** Railway PostgreSQL (optional)
+- **Database:** Railway MySQL 8.0+ (optional, with Prisma ORM)
 
 ### Vercel Setup
 ```bash
@@ -44,7 +44,7 @@ railway up
 - ✅ Python/FastAPI support
 - ✅ Automatic deployments
 - ✅ Environment variables
-- ✅ PostgreSQL database
+- ✅ MySQL 8.0+ database with Prisma ORM
 - ✅ Redis support
 - ✅ Monitoring and logs
 
@@ -62,7 +62,7 @@ railway up
 
 ### Architecture
 - **All-in-one:** Next.js + FastAPI on same platform
-- **Database:** PostgreSQL included
+- **Database:** MySQL 8.0+ included (with Prisma ORM)
 - **Monitoring:** Built-in
 
 ### Setup
@@ -75,7 +75,7 @@ railway up
 **Features:**
 - ✅ Next.js + Python support
 - ✅ Automatic deployments
-- ✅ Built-in PostgreSQL
+- ✅ Built-in MySQL 8.0+ with Prisma ORM
 - ✅ Environment variables
 - ✅ Monitoring and alerts
 - ✅ Easy scaling
@@ -157,7 +157,7 @@ eb deploy
 
 ### Architecture
 - **Unified:** Next.js + FastAPI on same platform
-- **Database:** PostgreSQL included
+- **Database:** MySQL 8.0+ included (with Prisma ORM)
 - **Simple:** Easiest deployment
 
 ### Setup
@@ -170,7 +170,7 @@ eb deploy
 **Features:**
 - ✅ Next.js support
 - ✅ Python/FastAPI support
-- ✅ PostgreSQL included
+- ✅ MySQL 8.0+ included with Prisma ORM
 - ✅ Automatic deployments
 - ✅ Free tier available
 - ✅ Very simple setup

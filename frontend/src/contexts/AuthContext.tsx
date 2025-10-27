@@ -4,12 +4,10 @@ import { apiClient, UserInfo } from '@/lib/api';
 interface AuthContextType {
   user: UserInfo | null;
   isAuthenticated: boolean;
-  isGuest: boolean;
   isLoading: boolean;
-  login: (email: string, password: string) => Promise<void>;
-  register: (email: string, username: string, password: string, fullName?: string) => Promise<void>;
+  login: (data: { email: string; password: string }) => Promise<void>;
+  register: (data: { email: string; password: string; full_name?: string }) => Promise<void>;
   logout: () => Promise<void>;
-  continueAsGuest: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -34,10 +32,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     initAuth();
   }, []);
 
-  const login = async (email: string, password: string) => {
+  const login = async (data: { email: string; password: string }) => {
     setIsLoading(true);
     try {
-      await apiClient.login({ email, password });
+      await apiClient.login(data);
       const userInfo = apiClient.getUserInfo();
       setUser(userInfo);
     } finally {
@@ -45,10 +43,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
-  const register = async (email: string, username: string, password: string, fullName?: string) => {
+  const register = async (data: { email: string; password: string; full_name?: string }) => {
     setIsLoading(true);
     try {
-      await apiClient.register({ email, username, password, full_name: fullName });
+      // Register the user - this returns tokens and automatically logs them in
+      await apiClient.register(data);
       const userInfo = apiClient.getUserInfo();
       setUser(userInfo);
     } finally {
@@ -66,31 +65,17 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
-  const continueAsGuest = async () => {
-    setIsLoading(true);
-    try {
-      await apiClient.continueAsGuest();
-      const userInfo = apiClient.getUserInfo();
-      setUser(userInfo);
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const isAuthenticated = !!user && user.id !== 'guest-demo-user';
-  const isGuest = !!user && user.id === 'guest-demo-user';
+  const isAuthenticated = !!user;
 
   return (
     <AuthContext.Provider
       value={{
         user,
         isAuthenticated,
-        isGuest,
         isLoading,
         login,
         register,
         logout,
-        continueAsGuest,
       }}
     >
       {children}

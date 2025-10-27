@@ -43,11 +43,22 @@ class AuthService:
         Returns:
             Tuple of (user, access_token, refresh_token)
         """
-        # Check if user exists
-        stmt = select(User).where((User.email == email) | (User.username == username))
+        # Check if email exists
+        stmt = select(User).where(User.email == email)
         result = await db.execute(stmt)
         if result.scalars().first():
-            raise ValueError("User with this email or username already exists")
+            raise ValueError("User with this email already exists")
+
+        # Ensure username is unique (auto-generate if needed)
+        original_username = username
+        counter = 1
+        while True:
+            stmt = select(User).where(User.username == username)
+            result = await db.execute(stmt)
+            if not result.scalars().first():
+                break
+            username = f"{original_username}{counter}"
+            counter += 1
         
         # Create user
         user = User(

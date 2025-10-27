@@ -1,7 +1,7 @@
 import { useState, useEffect, lazy, Suspense } from 'react';
 import Head from 'next/head';
 import { useRouter } from 'next/router';
-import { ArrowLeft, Share2, TrendingUp } from 'lucide-react';
+import { ArrowLeft, Share2, TrendingUp, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -29,13 +29,16 @@ import { LoadingOverlay, SkeletonChart, SkeletonCard, ChartLoadingState } from '
 import { FullPageError, ErrorBoundary } from '@/components/ui/error-alert';
 const TransitDisplay = lazy(() => import('@/components/chart/TransitDisplay'));
 const IntensityAnalysisTab = lazy(() => import('@/components/chart/IntensityAnalysisTab'));
+const AiInsightsHub = lazy(() => import('@/components/ai/AiInsightsHub'));
 import { ResponsiveTable } from '@/components/ui/scrollable-table';
 import { LazySection, LazyCard, LazyTable, LazyChart } from '@/components/ui/lazy-section';
 import { ChartFallback, TableFallback, CardFallback, DisplayFallback, ButtonFallback } from '@/components/ui/suspense-fallback';
 import type { ChartData, ChartRequest } from '@/lib/api';
+import { useAuth } from '@/contexts/AuthContext';
 
 export default function ChartResult() {
   const router = useRouter();
+  const { user } = useAuth();
   const [chartData, setChartData] = useState<any | null>(null);
   const [chartRequest, setChartRequest] = useState<ChartRequest | null>(null);
   const [loading, setLoading] = useState(true);
@@ -44,21 +47,47 @@ export default function ChartResult() {
   const [activeTab, setActiveTab] = useState('overview');
 
   useEffect(() => {
-    // Load chart data from localStorage
+    // Load chart data from sessionStorage (primary) or localStorage (fallback)
     try {
-      const storedChart = localStorage.getItem('currentChart');
-      const storedRequest = localStorage.getItem('chartRequest');
+      // Try sessionStorage first (from home page chart generation)
+      let storedChart = sessionStorage.getItem('chartData');
+      let storedBirthDetails = sessionStorage.getItem('birthDetails');
+      let storedPreferences = sessionStorage.getItem('chartPreferences');
+
+      // Fallback to localStorage (from old chart generation)
+      if (!storedChart) {
+        storedChart = localStorage.getItem('currentChart');
+        const storedRequest = localStorage.getItem('chartRequest');
+
+        if (storedRequest) {
+          const request = JSON.parse(storedRequest);
+          setChartRequest(request);
+        }
+      }
 
       if (storedChart) {
         const data = JSON.parse(storedChart);
+        console.log('Loaded chart data:', data);
+        console.log('Chart data keys:', Object.keys(data));
+        console.log('Ascendant sign:', data.ascendant_sign);
+        console.log('Ascendant degree:', data.ascendant);
+        console.log('Planets:', data.planets);
         setChartData(data);
-      } else {
-        setError('No chart data found. Please generate a new chart.');
-      }
 
-      if (storedRequest) {
-        const request = JSON.parse(storedRequest);
-        setChartRequest(request);
+        // If we have birth details from sessionStorage, create a chart request object
+        if (storedBirthDetails && storedPreferences) {
+          const birthDetails = JSON.parse(storedBirthDetails);
+          const preferences = JSON.parse(storedPreferences);
+          console.log('Loaded birth details:', birthDetails);
+          console.log('Loaded preferences:', preferences);
+          setChartRequest({
+            birth_details: birthDetails,
+            preferences: preferences
+          });
+        }
+      } else {
+        console.log('No chart data found in storage');
+        setError('No chart data found. Please generate a new chart.');
       }
     } catch (error) {
       console.error('Error loading chart data:', error);
@@ -118,7 +147,7 @@ export default function ChartResult() {
   return (
     <>
       <Head>
-        <title>Vedic Chart Result - {chartData.birth_info.name || 'Anonymous'}</title>
+        <title>Vedic Chart Result - {chartRequest?.birth_details?.name || chartData?.birth_info?.name || 'Anonymous'}</title>
         <meta name="description" content="Your personalized Vedic horoscope chart" />
       </Head>
 
@@ -162,19 +191,19 @@ export default function ChartResult() {
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 flex-1">
                   <div>
                     <label className="text-sm font-medium text-muted-foreground">Name</label>
-                    <p className="font-medium">{chartData.birth_info.name || 'Not provided'}</p>
+                    <p className="font-medium">{chartRequest?.birth_details?.name || chartData?.birth_info?.name || 'Not provided'}</p>
                   </div>
                   <div>
                     <label className="text-sm font-medium text-muted-foreground">Date of Birth</label>
-                    <p className="font-medium">{chartData.birth_info.date}</p>
+                    <p className="font-medium">{chartRequest?.birth_details?.date || chartData?.birth_info?.date || 'Not provided'}</p>
                   </div>
                   <div>
                     <label className="text-sm font-medium text-muted-foreground">Time of Birth</label>
-                    <p className="font-medium">{chartData.birth_info.time || 'Unknown'}</p>
+                    <p className="font-medium">{chartRequest?.birth_details?.time || chartData?.birth_info?.time || 'Unknown'}</p>
                   </div>
                   <div>
                     <label className="text-sm font-medium text-muted-foreground">Location</label>
-                    <p className="font-medium">{chartData.birth_info.location_name}</p>
+                    <p className="font-medium">{chartRequest?.birth_details?.location_name || chartData?.birth_info?.location_name || 'Not provided'}</p>
                   </div>
                 </div>
 
@@ -201,6 +230,14 @@ export default function ChartResult() {
               <TabsTrigger value="yogas" className="text-xs lg:text-sm whitespace-nowrap flex-shrink-0">Yogas</TabsTrigger>
               <TabsTrigger value="transits" className="text-xs lg:text-sm whitespace-nowrap flex-shrink-0">Transits</TabsTrigger>
               <TabsTrigger value="insights" className="text-xs lg:text-sm whitespace-nowrap flex-shrink-0">Insights</TabsTrigger>
+              <TabsTrigger
+                value="ai-insights"
+                className="text-xs lg:text-sm whitespace-nowrap flex-shrink-0 bg-gradient-to-r from-saffron-50 to-orange-50 dark:from-saffron-900/20 dark:to-orange-900/20 border-saffron-200 dark:border-saffron-700"
+                disabled={!chartData}
+              >
+                <Sparkles className="h-3 w-3 mr-1" />
+                AI Insights
+              </TabsTrigger>
             </TabsList>
 
             {/* General Characteristics Tab */}
@@ -224,15 +261,15 @@ export default function ChartResult() {
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div>
                   <label className="text-sm font-medium text-muted-foreground">Ascendant Sign</label>
-                  <p className="text-2xl font-bold text-primary">{chartData.ascendant_sign}</p>
+                  <p className="text-2xl font-bold text-primary">{chartData?.ascendant_sign || 'Not available'}</p>
                 </div>
                 <div>
                   <label className="text-sm font-medium text-muted-foreground">Degree</label>
-                  <p className="text-xl font-medium">{chartData.ascendant.toFixed(2)}°</p>
+                  <p className="text-xl font-medium">{chartData?.ascendant ? chartData.ascendant.toFixed(2) : '0.00'}°</p>
                 </div>
                 <div>
                   <label className="text-sm font-medium text-muted-foreground">Ayanamsha</label>
-                  <p className="text-xl font-medium">{chartData.ayanamsha_value.toFixed(2)}°</p>
+                  <p className="text-xl font-medium">{chartData?.ayanamsha_value ? chartData.ayanamsha_value.toFixed(2) : '0.00'}°</p>
                 </div>
               </div>
             </CardContent>
@@ -260,7 +297,7 @@ export default function ChartResult() {
                     </tr>
                   </thead>
                   <tbody>
-                    {chartData.planets.map((planet: any) => (
+                    {chartData?.planets?.map((planet: any) => (
                       <tr key={planet.name} className="border-b">
                         <td className="py-2 font-medium">{planet.name}</td>
                         <td className="py-2">{planet.sign}</td>
@@ -320,7 +357,7 @@ export default function ChartResult() {
 
             {/* Divisional Charts Tab */}
             <TabsContent value="divisional" className="space-y-6">
-              {chartData.divisional_charts && (
+              {chartData?.divisional_charts && (
                 <LazySection>
                   <Suspense fallback={<DisplayFallback />}>
                     <DivisionalChartDisplay
@@ -334,7 +371,7 @@ export default function ChartResult() {
 
             {/* Dashas Tab */}
             <TabsContent value="dashas" className="space-y-6">
-              {chartData.dasha_navigator && (
+              {chartData?.dasha_navigator && (
                 <LazySection>
                   <Suspense fallback={<DisplayFallback />}>
                     <DashaNavigator
@@ -346,7 +383,7 @@ export default function ChartResult() {
               )}
 
               {/* Fallback to tree display if navigator data not available */}
-              {!chartData.dasha_navigator && chartData.dasha_timeline?.mahadashas && (
+              {!chartData?.dasha_navigator && chartData?.dasha_timeline?.mahadashas && (
                 <LazyCard>
                   <Card>
                     <CardContent className="p-6">
@@ -362,7 +399,7 @@ export default function ChartResult() {
               )}
 
               {/* Show message if no dasha data available */}
-              {!chartData.dasha_navigator && !chartData.dasha_timeline?.mahadashas && (
+              {!chartData?.dasha_navigator && !chartData?.dasha_timeline?.mahadashas && (
                 <Card>
                   <CardContent className="p-6 text-center">
                     <p className="text-gray-600">No Dasha data available. Please regenerate the chart.</p>
@@ -382,7 +419,7 @@ export default function ChartResult() {
 
             {/* Strengths Tab */}
             <TabsContent value="strengths" className="space-y-6">
-              {chartData.shadbala ? (
+              {chartData?.shadbala ? (
                 <Card>
                   <CardContent className="p-6">
                     <Suspense fallback={<DisplayFallback />}>
@@ -403,7 +440,7 @@ export default function ChartResult() {
               )}
 
               {/* Planetary Relationships */}
-              {chartData.planetary_relationships && (
+              {chartData?.planetary_relationships && (
                 <Card>
                   <CardContent className="p-6">
                     <Suspense fallback={<DisplayFallback />}>
@@ -414,7 +451,7 @@ export default function ChartResult() {
               )}
 
               {/* Aspects Table */}
-              {chartData.aspects && chartData.aspect_summary && (
+              {chartData?.aspects && chartData?.aspect_summary && (
                 <Card>
                   <CardContent className="p-6">
                     <Suspense fallback={<TableFallback rows={10} columns={5} />}>
@@ -425,7 +462,7 @@ export default function ChartResult() {
               )}
 
               {/* Ashtakavarga Display */}
-              {chartData.ashtakavarga && (
+              {chartData?.ashtakavarga && (
                 <Card>
                   <CardContent className="p-6">
                     <Suspense fallback={<DisplayFallback />}>
@@ -444,7 +481,7 @@ export default function ChartResult() {
                   <CardDescription>Planetary combinations and their effects</CardDescription>
                 </CardHeader>
                 <CardContent>
-                  {chartData.yogas && chartData.yogas.length > 0 ? (
+                  {chartData?.yogas && chartData.yogas.length > 0 ? (
                     <div className="space-y-4">
                       {chartData.yogas.map((yoga: any, index: number) => (
                         <div key={index} className="p-4 border rounded-lg">
@@ -463,7 +500,7 @@ export default function ChartResult() {
 
             {/* Transits Tab */}
             <TabsContent value="transits" className="space-y-6">
-              {chartData.birth_info ? (
+              {chartData?.birth_info ? (
                 <Card>
                   <CardContent className="p-6">
                     <Suspense fallback={<DisplayFallback />}>
@@ -502,6 +539,18 @@ export default function ChartResult() {
                   <p className="text-muted-foreground">AI insights coming soon...</p>
                 </CardContent>
               </Card>
+            </TabsContent>
+
+            {/* AI Insights Tab */}
+            <TabsContent value="ai-insights" className="space-y-6">
+              <Suspense fallback={<DisplayFallback />}>
+                <AiInsightsHub
+                  chartData={chartData}
+                  birthDetails={chartRequest?.birth_details}
+                  preferences={chartRequest?.preferences}
+                  user={user}
+                />
+              </Suspense>
             </TabsContent>
           </Tabs>
         </div>

@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { BrandMark } from '@/components/BrandMark';
 import { SaffronButton } from '@/components/SaffronButton';
-import { apiClient, UserInfo } from '@/lib/api';
+import { useAuth } from '@/contexts/AuthContext';
 import { cn } from '@/lib/utils';
 import {
   DropdownMenu,
@@ -15,7 +15,7 @@ import {
 import { LogOut, Settings, BarChart3, User, TrendingUp } from 'lucide-react';
 
 const navItems = [
-  { label: 'Home', href: '/landing' },
+  { label: 'Home', href: '/' },
   { label: 'Features', href: '#features' },
   { label: 'Pricing', href: '#pricing' },
   { label: 'Docs', href: '#docs' },
@@ -24,16 +24,10 @@ const navItems = [
 
 export function MainNav() {
   const router = useRouter();
+  const { user, isAuthenticated, logout } = useAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [isDark, setIsDark] = useState(false);
-  const [user, setUser] = useState<UserInfo | null>(null);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
-
-  useEffect(() => {
-    // Get user info from localStorage
-    const userInfo = apiClient.getUserInfo();
-    setUser(userInfo);
-  }, []);
 
   const toggleTheme = () => {
     setIsDark(!isDark);
@@ -49,15 +43,10 @@ export function MainNav() {
   const handleLogout = async () => {
     try {
       setIsLoggingOut(true);
-      await apiClient.logout();
-      setUser(null);
-      router.push('/login');
+      await logout();
+      router.push('/');
     } catch (error) {
       console.error('Logout error:', error);
-      // Still redirect even if logout API fails
-      apiClient.clearTokens();
-      setUser(null);
-      router.push('/login');
     } finally {
       setIsLoggingOut(false);
     }
@@ -128,17 +117,17 @@ export function MainNav() {
                 <DropdownMenuTrigger asChild>
                   <button className="flex items-center gap-2 px-3 py-2 rounded-lg hover:bg-saffron-100 dark:hover:bg-saffron-900/30 transition-colors">
                     <div className="w-8 h-8 rounded-full bg-saffron-500 flex items-center justify-center text-white font-bold text-sm">
-                      {user.username?.[0]?.toUpperCase() || 'U'}
+                      {user.full_name?.[0]?.toUpperCase() || user.email?.[0]?.toUpperCase() || 'U'}
                     </div>
                     <span className="hidden sm:inline text-sm font-medium text-charcoal dark:text-white">
-                      {user.username}
+                      {user.full_name || user.email}
                     </span>
                   </button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-56">
                   <div className="px-2 py-1.5">
                     <p className="text-sm font-medium text-charcoal dark:text-white">
-                      {user.full_name || user.username}
+                      {user.full_name || user.email}
                     </p>
                     <p className="text-xs text-gray-600 dark:text-gray-400">
                       {user.email}
@@ -238,7 +227,7 @@ export function MainNav() {
               <>
                 <div className="px-4 py-2 border-t border-saffron-200 dark:border-saffron-800 mt-3">
                   <p className="text-sm font-medium text-charcoal dark:text-white mb-3">
-                    {user.full_name || user.username}
+                    {user.full_name || user.email}
                   </p>
                   <Link href="/charts" onClick={() => setMobileMenuOpen(false)}>
                     <div className="block px-4 py-2 rounded-lg text-charcoal dark:text-white hover:bg-saffron-100 dark:hover:bg-saffron-900/30 transition-colors mb-2">

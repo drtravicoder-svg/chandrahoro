@@ -1,6 +1,29 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { getToken } from 'next-auth/jwt';
 
-export function middleware(request: NextRequest) {
+export async function middleware(request: NextRequest) {
+  // Check for admin routes
+  if (request.nextUrl.pathname.startsWith('/admin')) {
+    const token = await getToken({ req: request });
+
+    if (!token) {
+      // Redirect to login if not authenticated
+      const loginUrl = new URL('/auth/signin', request.url);
+      loginUrl.searchParams.set('callbackUrl', request.url);
+      return NextResponse.redirect(loginUrl);
+    }
+
+    // Check if user is admin
+    const isAdmin = token.email?.endsWith('@chandrahoro.com') ||
+                   token.email === 'admin@example.com' ||
+                   process.env.ADMIN_EMAILS?.split(',').includes(token.email || '');
+
+    if (!isAdmin) {
+      // Redirect to unauthorized page or home
+      return NextResponse.redirect(new URL('/', request.url));
+    }
+  }
+
   const response = NextResponse.next();
 
   // Add compression headers
@@ -32,16 +55,17 @@ export function middleware(request: NextRequest) {
   const csp = [
     "default-src 'self'",
     "script-src 'self' 'unsafe-eval' 'unsafe-inline'",
-    "style-src 'self' 'unsafe-inline'",
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+    "style-src-elem 'self' 'unsafe-inline' https://fonts.googleapis.com",
+    "font-src 'self' https://fonts.gstatic.com data:",
     "img-src 'self' data: blob: https:",
-    "font-src 'self' data:",
     "connect-src 'self' http://localhost:8000 http://localhost:8001 https://api.joytishdrishti.com",
     "frame-src 'none'",
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'"
   ].join('; ');
-  
+
   response.headers.set('Content-Security-Policy', csp);
 
   return response;
@@ -57,5 +81,7 @@ export const config = {
      * - favicon.ico (favicon file)
      */
     '/((?!api|_next/static|_next/image|favicon.ico).*)',
+    // Also match admin routes specifically for authentication
+    '/admin/:path*',
   ],
 };

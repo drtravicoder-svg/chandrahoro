@@ -96,15 +96,16 @@ export default function ChartVisualization({
           <polygon
             points="200,50 350,200 200,350 50,200"
             fill="none"
-            stroke="#374151"
+            stroke="currentColor"
             strokeWidth="2"
+            className="text-gray-600 dark:text-gray-400"
           />
-          
+
           {/* Internal lines */}
-          <line x1="200" y1="50" x2="200" y2="350" stroke="#374151" strokeWidth="1" />
-          <line x1="50" y1="200" x2="350" y2="200" stroke="#374151" strokeWidth="1" />
-          <line x1="125" y1="125" x2="275" y2="275" stroke="#374151" strokeWidth="1" />
-          <line x1="275" y1="125" x2="125" y2="275" stroke="#374151" strokeWidth="1" />
+          <line x1="200" y1="50" x2="200" y2="350" stroke="currentColor" strokeWidth="1" className="text-gray-600 dark:text-gray-400" />
+          <line x1="50" y1="200" x2="350" y2="200" stroke="currentColor" strokeWidth="1" className="text-gray-600 dark:text-gray-400" />
+          <line x1="125" y1="125" x2="275" y2="275" stroke="currentColor" strokeWidth="1" className="text-gray-600 dark:text-gray-400" />
+          <line x1="275" y1="125" x2="125" y2="275" stroke="currentColor" strokeWidth="1" className="text-gray-600 dark:text-gray-400" />
 
           {/* House numbers and content */}
           {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((houseNum) => {
@@ -182,17 +183,17 @@ export default function ChartVisualization({
     ];
 
     return (
-      <div className="grid grid-cols-4 gap-1 w-96 h-96 mx-auto border-2 border-gray-300">
+      <div className="grid grid-cols-4 gap-1 w-96 h-96 mx-auto border-2 border-gray-300 dark:border-gray-600">
         {houseLayout.flat().map((houseNum, index) => {
           if (houseNum === null) {
-            return <div key={`empty-${index}`} className="border border-gray-200 bg-gray-50"></div>;
+            return <div key={`empty-${index}`} className="border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800"></div>;
           }
 
           const sign = getSignForHouse(houseNum);
           const housePlanets = planetsByHouse[houseNum] || [];
 
           return (
-            <div key={`south-house-${houseNum}`} className="border border-gray-300 p-2 bg-white relative">
+            <div key={`south-house-${houseNum}`} className="border border-gray-300 dark:border-gray-600 p-2 bg-white dark:bg-gray-800 relative">
               {/* House number */}
               <div className="absolute top-1 left-1 text-xs font-bold text-gray-600">
                 {houseNum}

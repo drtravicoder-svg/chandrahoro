@@ -84,7 +84,7 @@ This PRD defines the enhancement requirements to evolve ChandraHoro (currently 7
 | Multi-profile | None | Family/partner overlay & synergy | HIGH |
 | Corporate Features | None | Role fit, team synergy, shortlists | HIGH |
 | Market Research | None | Stock universe, backtest pipeline | HIGH |
-| Database | None (localStorage) | PostgreSQL/MySQL with relationships | HIGH |
+| Database | None (localStorage) | MySQL 8.0+ with Prisma ORM | HIGH |
 
 ---
 
@@ -2960,9 +2960,10 @@ Final Output:
 
 | Decision | Rationale | Alternatives Considered |
 |----------|-----------|-------------------------|
-| MySQL 8.0+ | User preference, proven RDBMS with excellent JSON support, widely deployed, good performance | PostgreSQL (excellent but user chose MySQL), MongoDB (less suitable for complex relationships) |
+| MySQL 8.0+ with Prisma ORM | User preference, proven RDBMS with excellent JSON support, widely deployed, good performance. Prisma provides type-safe database access and automatic migrations. | PostgreSQL (excellent but user chose MySQL), MongoDB (less suitable for complex relationships) |
 | FastAPI | Modern Python framework, automatic API docs, high performance | Django (too heavy), Flask (less modern) |
 | Next.js | React with SSR, excellent developer experience, SEO-friendly | Create React App (no SSR), Vue.js (team preference) |
+| NextAuth.js | Flexible authentication framework with multiple providers, JWT-based sessions, works seamlessly with Next.js | Supabase Auth (requires Supabase infrastructure), Auth0 (third-party dependency) |
 | Redis | High-performance caching, pub/sub for real-time | Memcached (less features), in-memory only (not persistent) |
 | JWT | Stateless authentication, scalable | Session cookies (less scalable), OAuth only (more complex) |
 | Recharts | React-native charts, good defaults | D3.js (more complex), Chart.js (less React-friendly) |

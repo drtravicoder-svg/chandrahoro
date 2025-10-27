@@ -5,6 +5,7 @@ import { initializeServiceWorker } from '@/lib/serviceWorker';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useState, Component, ErrorInfo, ReactNode } from 'react';
 import { FullPageError } from '@/components/ui/error-alert';
+import { AuthProvider } from '@/contexts/AuthContext';
 import Head from 'next/head';
 
 // Error boundary component
@@ -69,9 +70,11 @@ export default function App({ Component, pageProps }: AppProps) {
         <meta httpEquiv="Content-Security-Policy" content="style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self' 'unsafe-inline' 'unsafe-eval'; img-src 'self' data: https:; connect-src 'self' http://localhost:8000 https:;" />
       </Head>
       <QueryClientProvider client={queryClient}>
-        <ErrorBoundary>
-          <Component {...pageProps} />
-        </ErrorBoundary>
+        <AuthProvider>
+          <ErrorBoundary>
+            <Component {...pageProps} />
+          </ErrorBoundary>
+        </AuthProvider>
       </QueryClientProvider>
     </>
   );

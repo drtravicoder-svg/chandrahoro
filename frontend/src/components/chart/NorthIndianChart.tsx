@@ -106,34 +106,35 @@ export default function NorthIndianChart({ chartData, size = 400 }: NorthIndianC
           width={size}
           height={size}
           viewBox="0 0 100 100"
-          className="border border-gray-300 bg-white"
+          className="border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800"
         >
         {/* Chart outline - diamond shape */}
         <path
           d="M 50 0 L 100 25 L 100 75 L 50 100 L 0 75 L 0 25 Z"
           fill="none"
-          stroke="#333"
+          stroke="currentColor"
           strokeWidth="0.5"
+          className="text-gray-700 dark:text-gray-300"
         />
-        
+
         {/* Inner lines to create houses */}
         {/* Vertical center line */}
-        <line x1="50" y1="0" x2="50" y2="100" stroke="#333" strokeWidth="0.3" />
-        
+        <line x1="50" y1="0" x2="50" y2="100" stroke="currentColor" strokeWidth="0.3" className="text-gray-700 dark:text-gray-300" />
+
         {/* Horizontal lines */}
-        <line x1="0" y1="25" x2="100" y2="25" stroke="#333" strokeWidth="0.3" />
-        <line x1="0" y1="50" x2="100" y2="50" stroke="#333" strokeWidth="0.3" />
-        <line x1="0" y1="75" x2="100" y2="75" stroke="#333" strokeWidth="0.3" />
-        
+        <line x1="0" y1="25" x2="100" y2="25" stroke="currentColor" strokeWidth="0.3" className="text-gray-700 dark:text-gray-300" />
+        <line x1="0" y1="50" x2="100" y2="50" stroke="currentColor" strokeWidth="0.3" className="text-gray-700 dark:text-gray-300" />
+        <line x1="0" y1="75" x2="100" y2="75" stroke="currentColor" strokeWidth="0.3" className="text-gray-700 dark:text-gray-300" />
+
         {/* Vertical lines */}
-        <line x1="25" y1="0" x2="25" y2="100" stroke="#333" strokeWidth="0.3" />
-        <line x1="75" y1="25" x2="75" y2="75" stroke="#333" strokeWidth="0.3" />
-        
+        <line x1="25" y1="0" x2="25" y2="100" stroke="currentColor" strokeWidth="0.3" className="text-gray-700 dark:text-gray-300" />
+        <line x1="75" y1="25" x2="75" y2="75" stroke="currentColor" strokeWidth="0.3" className="text-gray-700 dark:text-gray-300" />
+
         {/* Diagonal lines for diamond shape */}
-        <line x1="25" y1="0" x2="0" y2="25" stroke="#333" strokeWidth="0.3" />
-        <line x1="75" y1="0" x2="100" y2="25" stroke="#333" strokeWidth="0.3" />
-        <line x1="100" y1="75" x2="75" y2="100" stroke="#333" strokeWidth="0.3" />
-        <line x1="25" y1="100" x2="0" y2="75" stroke="#333" strokeWidth="0.3" />
+        <line x1="25" y1="0" x2="0" y2="25" stroke="currentColor" strokeWidth="0.3" className="text-gray-700 dark:text-gray-300" />
+        <line x1="75" y1="0" x2="100" y2="25" stroke="currentColor" strokeWidth="0.3" className="text-gray-700 dark:text-gray-300" />
+        <line x1="100" y1="75" x2="75" y2="100" stroke="currentColor" strokeWidth="0.3" className="text-gray-700 dark:text-gray-300" />
+        <line x1="25" y1="100" x2="0" y2="75" stroke="currentColor" strokeWidth="0.3" className="text-gray-700 dark:text-gray-300" />
 
         {/* House numbers and planets */}
         {houses.map((house, index) => {
@@ -148,20 +149,22 @@ export default function NorthIndianChart({ chartData, size = 400 }: NorthIndianC
                 x={pos.x + 2}
                 y={pos.y + 4}
                 fontSize="3"
-                fill="#666"
+                fill="currentColor"
                 fontWeight="bold"
+                className="text-gray-600 dark:text-gray-400"
               >
                 {house.number}
               </text>
-              
+
               {/* Sign abbreviation */}
               <text
                 x={centerX}
                 y={pos.y + 8}
                 fontSize="2.5"
-                fill="#888"
+                fill="currentColor"
                 textAnchor="middle"
                 fontStyle="italic"
+                className="text-gray-500 dark:text-gray-500"
               >
                 {house.sign.substring(0, 3)}
               </text>
@@ -262,8 +265,8 @@ export default function NorthIndianChart({ chartData, size = 400 }: NorthIndianC
         </div>
 
         {/* Color coding explanation */}
-        <div className="mt-4 p-3 bg-gray-50 rounded-lg">
-          <h4 className="font-medium mb-2">Color Coding:</h4>
+        <div className="mt-4 p-3 bg-gray-50 dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700">
+          <h4 className="font-medium mb-2 text-gray-900 dark:text-white">Color Coding:</h4>
           <div className="grid grid-cols-2 gap-2 text-xs">
             <div className="flex items-center gap-2">
               <div className="w-3 h-3 bg-blue-500 rounded"></div>
