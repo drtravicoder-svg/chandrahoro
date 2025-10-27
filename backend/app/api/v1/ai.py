@@ -6,17 +6,21 @@ Provides chart interpretation and Q&A functionality.
 import logging
 import os
 from typing import Dict, Any, List, Optional
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, HTTPException, Query, Depends
 from pydantic import BaseModel
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.services.ai_service import AIService
+from app.services.llm_service import LlmService
+from app.core.database import get_db
+from app.core.rbac import get_current_user
+from app.models import User
 
 logger = logging.getLogger(__name__)
 router = APIRouter()
 
-# Initialize AI service
-ai_provider = os.getenv("AI_PROVIDER", "anthropic")
-ai_service = AIService(provider=ai_provider)
+# Initialize services
+llm_service = LlmService()
 
 
 class ChartInterpretationRequest(BaseModel):
@@ -46,44 +50,56 @@ class FeedbackRequest(BaseModel):
 
 
 @router.post("/interpret")
-async def interpret_chart(request: ChartInterpretationRequest):
+async def interpret_chart(
+    request: ChartInterpretationRequest,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
     """
     Generate comprehensive AI interpretation of a Vedic astrology chart.
-    
+
     Args:
         request: Chart data and interpretation preferences
-        
+        current_user: Current authenticated user
+        db: Database session
+
     Returns:
         AI-generated interpretation with sections and metadata
     """
     try:
-        logger.info("Generating chart interpretation")
-        
-        # Check if AI is enabled
-        if not os.getenv("ANTHROPIC_API_KEY") and not os.getenv("OPENAI_API_KEY"):
+        logger.info(f"Generating chart interpretation for user {current_user.id}")
+
+        # Get user's LLM configuration
+        llm_config = await llm_service.get_config(db, current_user.id)
+        if not llm_config:
             raise HTTPException(
-                status_code=503,
-                detail="AI features are not configured. Please set ANTHROPIC_API_KEY or OPENAI_API_KEY"
+                status_code=400,
+                detail="No LLM configuration found. Please configure your AI settings first."
             )
-        
-        # Generate interpretation
-        result = await ai_service.interpret_chart(request.chart_data)
+
+        if not llm_config.is_active:
+            raise HTTPException(
+                status_code=400,
+                detail="LLM configuration is inactive. Please check your AI settings."
+            )
+
+        # Generate interpretation using user's LLM configuration
+        result = await llm_service.generate_interpretation(
+            db, current_user.id, request.chart_data, request.include_sections
+        )
         
         if not result.get("success"):
             raise HTTPException(
                 status_code=500,
                 detail=f"Failed to generate interpretation: {result.get('error')}"
             )
-        
+
         return {
             "success": True,
-            "data": {
-                "interpretation": result.get("content"),
-                "model": result.get("model"),
-                "tokens": result.get("tokens"),
-                "timestamp": result.get("timestamp")
-            },
-            "message": "Chart interpretation generated successfully"
+            "content": result.get("content"),
+            "model": result.get("model"),
+            "tokens": result.get("tokens"),
+            "timestamp": result.get("timestamp")
         }
     
     except HTTPException:
@@ -94,37 +110,48 @@ async def interpret_chart(request: ChartInterpretationRequest):
 
 
 @router.post("/chat")
-async def chat_about_chart(request: ChatRequest):
+async def chat_about_chart(
+    request: ChatRequest,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
     """
     Answer questions about a Vedic astrology chart.
-    
+
     Args:
         request: Chart data, question, and conversation history
-        
+        current_user: Current authenticated user
+        db: Database session
+
     Returns:
         AI-generated answer with context
     """
     try:
-        logger.info(f"Processing chart question: {request.question[:50]}...")
-        
-        # Check if AI is enabled
-        if not os.getenv("ANTHROPIC_API_KEY") and not os.getenv("OPENAI_API_KEY"):
+        logger.info(f"Processing chart question for user {current_user.id}: {request.question[:50]}...")
+
+        # Get user's LLM configuration
+        llm_config = await llm_service.get_config(db, current_user.id)
+        if not llm_config:
             raise HTTPException(
-                status_code=503,
-                detail="AI features are not configured"
+                status_code=400,
+                detail="No LLM configuration found. Please configure your AI settings first."
+            )
+
+        if not llm_config.is_active:
+            raise HTTPException(
+                status_code=400,
+                detail="LLM configuration is inactive. Please check your AI settings."
             )
         
         # Convert ChatMessage objects to dicts
         history = []
         if request.conversation_history:
-            history = [{"role": msg.role, "content": msg.content} 
+            history = [{"role": msg.role, "content": msg.content}
                       for msg in request.conversation_history]
-        
-        # Generate response
-        result = await ai_service.answer_question(
-            request.chart_data,
-            request.question,
-            history
+
+        # Generate response using user's LLM configuration
+        result = await llm_service.generate_chat_response(
+            db, current_user.id, request.chart_data, request.question, history
         )
         
         if not result.get("success"):
@@ -135,13 +162,10 @@ async def chat_about_chart(request: ChatRequest):
         
         return {
             "success": True,
-            "data": {
-                "answer": result.get("content"),
-                "model": result.get("model"),
-                "tokens": result.get("tokens"),
-                "timestamp": result.get("timestamp")
-            },
-            "message": "Response generated successfully"
+            "answer": result.get("content"),
+            "model": result.get("model"),
+            "tokens": result.get("tokens"),
+            "timestamp": result.get("timestamp")
         }
     
     except HTTPException:

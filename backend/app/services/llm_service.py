@@ -319,3 +319,175 @@ class LlmService:
         
         db.add(audit_log)
         await db.commit()
+
+    async def generate_interpretation(
+        self,
+        db: AsyncSession,
+        user_id: str,
+        chart_data: Dict[str, Any],
+        include_sections: Optional[List[str]] = None
+    ) -> Dict[str, Any]:
+        """
+        Generate AI interpretation using user's LLM configuration.
+
+        Args:
+            db: Database session
+            user_id: User ID
+            chart_data: Chart data to interpret
+            include_sections: Sections to include in interpretation
+
+        Returns:
+            Interpretation result with content and metadata
+        """
+        # Get user's LLM configuration
+        config = await self.get_config(db, user_id)
+        if not config or not config.is_active:
+            return {
+                "success": False,
+                "error": "No active LLM configuration found"
+            }
+
+        # Decrypt API key
+        api_key = self.vault.decrypt_key(config.key_vault_ref.replace("vault://secret/", ""))
+
+        try:
+            # Import AI service here to avoid circular imports
+            from app.services.ai_service import AIService
+
+            # Create AI service with user's configuration
+            ai_service = AIService(provider=config.provider.value)
+
+            # Override the AI service configuration with user's settings
+            if config.provider == LlmProvider.ANTHROPIC:
+                import anthropic
+                ai_service.provider.client = anthropic.Anthropic(api_key=api_key)
+                ai_service.provider.model = config.model
+            elif config.provider == LlmProvider.OPENAI:
+                import openai
+                ai_service.provider.client = openai.OpenAI(api_key=api_key)
+                ai_service.provider.model = config.model
+            elif config.provider == LlmProvider.OPENROUTER:
+                import openai
+                ai_service.provider.client = openai.OpenAI(
+                    api_key=api_key,
+                    base_url="https://openrouter.ai/api/v1"
+                )
+                ai_service.provider.model = config.model
+
+            # Generate interpretation
+            result = await ai_service.interpret_chart(chart_data)
+
+            # Log usage if successful
+            if result.get("success"):
+                await self._log_audit(
+                    db, user_id, AuditAction.GENERATE, "interpretation",
+                    provider=config.provider, model=config.model,
+                    success=True
+                )
+
+                # Update usage tracking
+                config.usage_today += 1
+                config.last_used_at = datetime.utcnow()
+                await db.commit()
+
+            return result
+
+        except Exception as e:
+            logger.error(f"Error generating interpretation: {e}")
+            await self._log_audit(
+                db, user_id, AuditAction.GENERATE, "interpretation",
+                provider=config.provider, model=config.model,
+                success=False, error_message=str(e)
+            )
+            return {
+                "success": False,
+                "error": f"Failed to generate interpretation: {str(e)}"
+            }
+
+    async def generate_chat_response(
+        self,
+        db: AsyncSession,
+        user_id: str,
+        chart_data: Dict[str, Any],
+        question: str,
+        conversation_history: Optional[List[Dict[str, str]]] = None
+    ) -> Dict[str, Any]:
+        """
+        Generate AI chat response using user's LLM configuration.
+
+        Args:
+            db: Database session
+            user_id: User ID
+            chart_data: Chart data for context
+            question: User's question
+            conversation_history: Previous conversation messages
+
+        Returns:
+            Chat response result with content and metadata
+        """
+        # Get user's LLM configuration
+        config = await self.get_config(db, user_id)
+        if not config or not config.is_active:
+            return {
+                "success": False,
+                "error": "No active LLM configuration found"
+            }
+
+        # Decrypt API key
+        api_key = self.vault.decrypt_key(config.key_vault_ref.replace("vault://secret/", ""))
+
+        try:
+            # Import AI service here to avoid circular imports
+            from app.services.ai_service import AIService
+
+            # Create AI service with user's configuration
+            ai_service = AIService(provider=config.provider.value)
+
+            # Override the AI service configuration with user's settings
+            if config.provider == LlmProvider.ANTHROPIC:
+                import anthropic
+                ai_service.provider.client = anthropic.Anthropic(api_key=api_key)
+                ai_service.provider.model = config.model
+            elif config.provider == LlmProvider.OPENAI:
+                import openai
+                ai_service.provider.client = openai.OpenAI(api_key=api_key)
+                ai_service.provider.model = config.model
+            elif config.provider == LlmProvider.OPENROUTER:
+                import openai
+                ai_service.provider.client = openai.OpenAI(
+                    api_key=api_key,
+                    base_url="https://openrouter.ai/api/v1"
+                )
+                ai_service.provider.model = config.model
+
+            # Generate chat response
+            result = await ai_service.answer_question(
+                chart_data, question, conversation_history or []
+            )
+
+            # Log usage if successful
+            if result.get("success"):
+                await self._log_audit(
+                    db, user_id, AuditAction.GENERATE, "chat",
+                    provider=config.provider, model=config.model,
+                    success=True
+                )
+
+                # Update usage tracking
+                config.usage_today += 1
+                config.last_used_at = datetime.utcnow()
+                await db.commit()
+
+            return result
+
+        except Exception as e:
+            logger.error(f"Error generating chat response: {e}")
+            await self._log_audit(
+                db, user_id, AuditAction.GENERATE, "chat",
+                provider=config.provider, model=config.model,
+                success=False, error_message=str(e)
+            )
+            return {
+                "success": False,
+                "error": f"Failed to generate chat response: {str(e)}"
+            }
