@@ -63,12 +63,21 @@ export function useLlmConfig() {
 
   const testConnection = useCallback(async (input: LlmConfigInput): Promise<TestConnectionResult> => {
     setState(prev => ({ ...prev, testing: true, testResult: null }));
-    
+
     try {
+      // Transform frontend input to backend TestConnectionRequest format
+      const testRequest = {
+        provider: input.provider,
+        model: input.model,
+        api_key: input.apiKey,
+        base_url: input.baseUrl || null,
+        extra_headers: input.extraHeaders || null
+      };
+
       const response = await fetch(`/api/v1/llm/test`, {
         method: 'POST',
         headers: getAuthHeaders(),
-        body: JSON.stringify(input)
+        body: JSON.stringify(testRequest)
       });
       
       const result: TestConnectionResult = await response.json();
@@ -100,10 +109,23 @@ export function useLlmConfig() {
     setState(prev => ({ ...prev, saving: true, error: null }));
     
     try {
+      // Transform frontend input to backend LlmConfigInput format
+      const saveRequest = {
+        provider: input.provider,
+        model: input.model,
+        api_key: input.apiKey,
+        base_url: input.baseUrl || null,
+        region: input.region || null,
+        deployment: input.deployment || null,
+        extra_headers: input.extraHeaders || null,
+        response_format: input.responseFormat || 'auto',
+        daily_limit: input.dailyLimit || null
+      };
+
       const response = await fetch(`/api/v1/llm/save`, {
         method: 'POST',
         headers: getAuthHeaders(),
-        body: JSON.stringify(input)
+        body: JSON.stringify(saveRequest)
       });
       
       if (!response.ok) {
