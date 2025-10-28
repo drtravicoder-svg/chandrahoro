@@ -67,6 +67,7 @@ async def interpret_chart(
         AI-generated interpretation with sections and metadata
     """
     try:
+        print(f"DEBUG: Starting interpretation for user {current_user.id}")
         logger.info(f"Generating chart interpretation for user {current_user.id}")
 
         # Get user's LLM configuration
@@ -105,7 +106,7 @@ async def interpret_chart(
     except HTTPException:
         raise
     except Exception as e:
-        logger.error(f"Error generating interpretation: {e}")
+        logger.error(f"Error generating interpretation: {e}", exc_info=True)
         raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
 
 

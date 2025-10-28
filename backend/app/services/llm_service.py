@@ -270,9 +270,22 @@ class LlmService:
         import hashlib
         filename = hashlib.sha256(vault_ref.encode()).hexdigest()
         filepath = os.path.join(vault_dir, filename)
-        
+
         if os.path.exists(filepath):
             os.remove(filepath)
+
+    async def _retrieve_encrypted_key(self, vault_ref: str) -> str:
+        """Retrieve encrypted key from vault."""
+        vault_dir = "/tmp/llm_vault"
+        import hashlib
+        filename = hashlib.sha256(vault_ref.encode()).hexdigest()
+        filepath = os.path.join(vault_dir, filename)
+
+        if not os.path.exists(filepath):
+            raise ValueError(f"Encrypted key not found for vault reference: {vault_ref}")
+
+        with open(filepath, 'r') as f:
+            return f.read().strip()
     
     async def _log_audit(
         self,
@@ -347,40 +360,21 @@ class LlmService:
                 "error": "No active LLM configuration found"
             }
 
-        # Decrypt API key
-        api_key = self.vault.decrypt_key(config.key_vault_ref.replace("vault://secret/", ""))
+        # Retrieve and decrypt API key
+        encrypted_key = await self._retrieve_encrypted_key(config.key_vault_ref)
+        api_key = self.vault.decrypt_key(encrypted_key)
 
         try:
-            # Import AI service here to avoid circular imports
-            from app.services.ai_service import AIService
-
-            # Create AI service with user's configuration
-            ai_service = AIService(provider=config.provider.value)
-
-            # Override the AI service configuration with user's settings
-            if config.provider == LlmProvider.ANTHROPIC:
-                import anthropic
-                ai_service.provider.client = anthropic.Anthropic(api_key=api_key)
-                ai_service.provider.model = config.model
-            elif config.provider == LlmProvider.OPENAI:
-                import openai
-                ai_service.provider.client = openai.OpenAI(api_key=api_key)
-                ai_service.provider.model = config.model
-            elif config.provider == LlmProvider.OPENROUTER:
-                import openai
-                ai_service.provider.client = openai.OpenAI(
-                    api_key=api_key,
-                    base_url="https://openrouter.ai/api/v1"
-                )
-                ai_service.provider.model = config.model
-
-            # Generate interpretation
-            result = await ai_service.interpret_chart(chart_data)
+            # Generate interpretation using the configured provider
+            result = await self._generate_with_provider(
+                config.provider, api_key, config.model,
+                chart_data, "interpretation"
+            )
 
             # Log usage if successful
             if result.get("success"):
                 await self._log_audit(
-                    db, user_id, AuditAction.GENERATE, "interpretation",
+                    db, user_id, AuditAction.TEST, "interpretation",
                     provider=config.provider, model=config.model,
                     success=True
                 )
@@ -395,7 +389,7 @@ class LlmService:
         except Exception as e:
             logger.error(f"Error generating interpretation: {e}")
             await self._log_audit(
-                db, user_id, AuditAction.GENERATE, "interpretation",
+                db, user_id, AuditAction.TEST, "interpretation",
                 provider=config.provider, model=config.model,
                 success=False, error_message=str(e)
             )
@@ -433,42 +427,22 @@ class LlmService:
                 "error": "No active LLM configuration found"
             }
 
-        # Decrypt API key
-        api_key = self.vault.decrypt_key(config.key_vault_ref.replace("vault://secret/", ""))
+        # Retrieve and decrypt API key
+        encrypted_key = await self._retrieve_encrypted_key(config.key_vault_ref)
+        api_key = self.vault.decrypt_key(encrypted_key)
 
         try:
-            # Import AI service here to avoid circular imports
-            from app.services.ai_service import AIService
-
-            # Create AI service with user's configuration
-            ai_service = AIService(provider=config.provider.value)
-
-            # Override the AI service configuration with user's settings
-            if config.provider == LlmProvider.ANTHROPIC:
-                import anthropic
-                ai_service.provider.client = anthropic.Anthropic(api_key=api_key)
-                ai_service.provider.model = config.model
-            elif config.provider == LlmProvider.OPENAI:
-                import openai
-                ai_service.provider.client = openai.OpenAI(api_key=api_key)
-                ai_service.provider.model = config.model
-            elif config.provider == LlmProvider.OPENROUTER:
-                import openai
-                ai_service.provider.client = openai.OpenAI(
-                    api_key=api_key,
-                    base_url="https://openrouter.ai/api/v1"
-                )
-                ai_service.provider.model = config.model
-
-            # Generate chat response
-            result = await ai_service.answer_question(
-                chart_data, question, conversation_history or []
+            # Generate chat response using the configured provider
+            result = await self._generate_with_provider(
+                config.provider, api_key, config.model,
+                {"chart_data": chart_data, "question": question, "history": conversation_history or []},
+                "chat"
             )
 
             # Log usage if successful
             if result.get("success"):
                 await self._log_audit(
-                    db, user_id, AuditAction.GENERATE, "chat",
+                    db, user_id, AuditAction.TEST, "chat",
                     provider=config.provider, model=config.model,
                     success=True
                 )
@@ -483,7 +457,7 @@ class LlmService:
         except Exception as e:
             logger.error(f"Error generating chat response: {e}")
             await self._log_audit(
-                db, user_id, AuditAction.GENERATE, "chat",
+                db, user_id, AuditAction.TEST, "chat",
                 provider=config.provider, model=config.model,
                 success=False, error_message=str(e)
             )
@@ -491,3 +465,235 @@ class LlmService:
                 "success": False,
                 "error": f"Failed to generate chat response: {str(e)}"
             }
+
+    async def _generate_with_provider(
+        self,
+        provider: LlmProvider,
+        api_key: str,
+        model: str,
+        data: Dict[str, Any],
+        request_type: str
+    ) -> Dict[str, Any]:
+        """
+        Generate content using the specified provider.
+
+        Args:
+            provider: LLM provider enum
+            api_key: Decrypted API key
+            model: Model name
+            data: Request data (chart_data for interpretation, or combined data for chat)
+            request_type: "interpretation" or "chat"
+
+        Returns:
+            Generation result with content and metadata
+        """
+        try:
+            if provider == LlmProvider.OPENROUTER:
+                return await self._generate_openrouter(api_key, model, data, request_type)
+            elif provider == LlmProvider.OPENAI:
+                return await self._generate_openai(api_key, model, data, request_type)
+            elif provider == LlmProvider.ANTHROPIC:
+                return await self._generate_anthropic(api_key, model, data, request_type)
+            else:
+                return {
+                    "success": False,
+                    "error": f"Unsupported provider: {provider}"
+                }
+        except Exception as e:
+            logger.error(f"Error in _generate_with_provider: {e}")
+            return {
+                "success": False,
+                "error": f"Provider error: {str(e)}"
+            }
+
+    async def _generate_openrouter(
+        self, api_key: str, model: str, data: Dict[str, Any], request_type: str
+    ) -> Dict[str, Any]:
+        """Generate content using OpenRouter API."""
+        try:
+            import openai
+
+            client = openai.OpenAI(
+                api_key=api_key,
+                base_url="https://openrouter.ai/api/v1"
+            )
+
+            if request_type == "interpretation":
+                prompt = self._build_interpretation_prompt(data)
+            else:  # chat
+                prompt = self._build_chat_prompt(data["chart_data"], data["question"], data["history"])
+
+            response = client.chat.completions.create(
+                model=model,
+                messages=[{"role": "user", "content": prompt}],
+                max_tokens=2000,
+                temperature=0.7
+            )
+
+            content = response.choices[0].message.content
+            tokens = response.usage.total_tokens if response.usage else 0
+
+            return {
+                "success": True,
+                "content": content,
+                "model": model,
+                "tokens": tokens,
+                "timestamp": datetime.utcnow().isoformat()
+            }
+
+        except Exception as e:
+            logger.error(f"OpenRouter API error: {e}")
+            return {
+                "success": False,
+                "error": f"OpenRouter API error: {str(e)}"
+            }
+
+    async def _generate_openai(
+        self, api_key: str, model: str, data: Dict[str, Any], request_type: str
+    ) -> Dict[str, Any]:
+        """Generate content using OpenAI API."""
+        try:
+            import openai
+
+            client = openai.OpenAI(api_key=api_key)
+
+            if request_type == "interpretation":
+                prompt = self._build_interpretation_prompt(data)
+            else:  # chat
+                prompt = self._build_chat_prompt(data["chart_data"], data["question"], data["history"])
+
+            response = client.chat.completions.create(
+                model=model,
+                messages=[{"role": "user", "content": prompt}],
+                max_tokens=2000,
+                temperature=0.7
+            )
+
+            content = response.choices[0].message.content
+            tokens = response.usage.total_tokens if response.usage else 0
+
+            return {
+                "success": True,
+                "content": content,
+                "model": model,
+                "tokens": tokens,
+                "timestamp": datetime.utcnow().isoformat()
+            }
+
+        except Exception as e:
+            logger.error(f"OpenAI API error: {e}")
+            return {
+                "success": False,
+                "error": f"OpenAI API error: {str(e)}"
+            }
+
+    async def _generate_anthropic(
+        self, api_key: str, model: str, data: Dict[str, Any], request_type: str
+    ) -> Dict[str, Any]:
+        """Generate content using Anthropic API."""
+        try:
+            import anthropic
+
+            client = anthropic.Anthropic(api_key=api_key)
+
+            if request_type == "interpretation":
+                prompt = self._build_interpretation_prompt(data)
+            else:  # chat
+                prompt = self._build_chat_prompt(data["chart_data"], data["question"], data["history"])
+
+            response = client.messages.create(
+                model=model,
+                max_tokens=2000,
+                temperature=0.7,
+                messages=[{"role": "user", "content": prompt}]
+            )
+
+            content = response.content[0].text
+            tokens = response.usage.input_tokens + response.usage.output_tokens
+
+            return {
+                "success": True,
+                "content": content,
+                "model": model,
+                "tokens": tokens,
+                "timestamp": datetime.utcnow().isoformat()
+            }
+
+        except Exception as e:
+            logger.error(f"Anthropic API error: {e}")
+            return {
+                "success": False,
+                "error": f"Anthropic API error: {str(e)}"
+            }
+
+    def _build_interpretation_prompt(self, chart_data: Dict[str, Any]) -> str:
+        """Build prompt for chart interpretation."""
+        prompt = """Provide a comprehensive Vedic astrology interpretation of this birth chart:
+
+Chart Data:
+"""
+
+        # Add birth info
+        if "birth_info" in chart_data:
+            birth_info = chart_data["birth_info"]
+            prompt += f"Name: {birth_info.get('name', 'Unknown')}\n"
+            prompt += f"Date: {birth_info.get('date', 'Unknown')}\n"
+            prompt += f"Time: {birth_info.get('time', 'Unknown')}\n"
+            prompt += f"Location: {birth_info.get('location', 'Unknown')}\n\n"
+
+        # Add planetary positions
+        if "planets" in chart_data:
+            prompt += "Planetary Positions:\n"
+            for planet, data in chart_data["planets"].items():
+                prompt += f"  {planet}: {data.get('sign', 'Unknown')} {data.get('longitude', 0):.2f}°\n"
+            prompt += "\n"
+
+        prompt += """Please provide interpretation covering:
+1. **Personality & Character** - Based on Ascendant and Moon
+2. **Mental Nature** - Based on Mercury and Moon
+3. **Career & Profession** - Based on 10th house and its lord
+4. **Relationships** - Based on 7th house and Venus
+5. **Health & Vitality** - Based on 6th house and Mars
+6. **Wealth & Resources** - Based on 2nd and 11th houses
+7. **Discipline & Karma** - Based on Saturn
+8. **Key Life Themes** - Based on overall chart patterns
+
+Be specific with planetary positions and astrological principles."""
+
+        return prompt
+
+    def _build_chat_prompt(self, chart_data: Dict[str, Any], question: str, history: List[Dict[str, str]]) -> str:
+        """Build prompt for chat response."""
+        prompt = f"""You are an expert Vedic astrologer. Answer the following question about this birth chart:
+
+Chart Data:
+"""
+
+        # Add birth info
+        if "birth_info" in chart_data:
+            birth_info = chart_data["birth_info"]
+            prompt += f"Name: {birth_info.get('name', 'Unknown')}\n"
+            prompt += f"Date: {birth_info.get('date', 'Unknown')}\n"
+            prompt += f"Time: {birth_info.get('time', 'Unknown')}\n"
+            prompt += f"Location: {birth_info.get('location', 'Unknown')}\n\n"
+
+        # Add planetary positions
+        if "planets" in chart_data:
+            prompt += "Planetary Positions:\n"
+            for planet, data in chart_data["planets"].items():
+                prompt += f"  {planet}: {data.get('sign', 'Unknown')} {data.get('longitude', 0):.2f}°\n"
+            prompt += "\n"
+
+        # Add conversation history
+        if history:
+            prompt += "Previous Conversation:\n"
+            for msg in history[-5:]:  # Last 5 messages for context
+                role = msg.get("role", "user")
+                content = msg.get("content", "")
+                prompt += f"{role.title()}: {content}\n"
+            prompt += "\n"
+
+        prompt += f"Question: {question}\n\n"
+        prompt += "Please provide a detailed answer based on Vedic astrology principles and the chart data above."
+
+        return prompt

@@ -42,6 +42,7 @@ class AuditAction(str, enum.Enum):
     ENABLE = "enable"
     DISABLE = "disable"
     SET_CAP = "set-cap"
+    GENERATE = "generate"
 
 
 class LlmConfig(BaseModel):
