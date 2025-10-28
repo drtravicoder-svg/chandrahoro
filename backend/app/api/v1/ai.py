@@ -49,6 +49,24 @@ class FeedbackRequest(BaseModel):
     comments: Optional[str] = None
 
 
+class PartnerDetails(BaseModel):
+    """Partner birth details for compatibility analysis."""
+    name: str
+    birth_date: str  # YYYY-MM-DD format
+    birth_time: str  # HH:MM format
+    birth_location: str
+    latitude: float
+    longitude: float
+    timezone: str
+
+
+class CompatibilityRequest(BaseModel):
+    """Request model for compatibility analysis."""
+    primary_chart_data: Dict[str, Any]
+    partner_details: PartnerDetails
+    analysis_focus: Optional[List[str]] = None  # e.g., ["emotional", "intellectual", "physical", "spiritual"]
+
+
 @router.post("/interpret")
 async def interpret_chart(
     request: ChartInterpretationRequest,
@@ -292,6 +310,86 @@ async def regenerate_interpretation(request: ChartInterpretationRequest):
         raise
     except Exception as e:
         logger.error(f"Error regenerating interpretation: {e}")
+        raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
+
+
+@router.post("/compatibility")
+async def analyze_compatibility(
+    request: CompatibilityRequest,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db)
+):
+    """
+    Generate compatibility analysis between two Vedic astrology charts.
+
+    Args:
+        request: Primary chart data and partner details
+        current_user: Current authenticated user
+        db: Database session
+
+    Returns:
+        AI-generated compatibility analysis
+    """
+    try:
+        logger.info(f"Generating compatibility analysis for user {current_user.id}")
+
+        # Get user's LLM configuration
+        llm_config = await llm_service.get_config(db, current_user.id)
+        if not llm_config:
+            raise HTTPException(
+                status_code=400,
+                detail="No LLM configuration found. Please configure your AI settings first."
+            )
+
+        if not llm_config.is_active:
+            raise HTTPException(
+                status_code=400,
+                detail="LLM configuration is inactive. Please check your AI settings."
+            )
+
+        # Generate partner's chart data (this would typically involve calling the chart calculation service)
+        # For now, we'll pass the partner details to the LLM service
+        partner_chart_data = {
+            "birth_info": {
+                "name": request.partner_details.name,
+                "date": request.partner_details.birth_date,
+                "time": request.partner_details.birth_time,
+                "location": request.partner_details.birth_location,
+                "latitude": request.partner_details.latitude,
+                "longitude": request.partner_details.longitude,
+                "timezone": request.partner_details.timezone
+            }
+        }
+
+        # Generate compatibility analysis using user's LLM configuration
+        result = await llm_service.generate_compatibility_analysis(
+            db,
+            current_user.id,
+            request.primary_chart_data,
+            partner_chart_data,
+            request.analysis_focus
+        )
+
+        if not result.get("success"):
+            raise HTTPException(
+                status_code=500,
+                detail=f"Failed to generate compatibility analysis: {result.get('error')}"
+            )
+
+        return {
+            "success": True,
+            "content": result.get("content"),
+            "model": result.get("model"),
+            "tokens": result.get("tokens"),
+            "timestamp": result.get("timestamp"),
+            "compatibility_score": result.get("compatibility_score"),
+            "key_insights": result.get("key_insights")
+        }
+
+    except HTTPException:
+        raise
+    except Exception as e:
+        logger.error(f"Error generating compatibility analysis: {e}", exc_info=True)
         raise HTTPException(status_code=500, detail=f"Error: {str(e)}")
 
 

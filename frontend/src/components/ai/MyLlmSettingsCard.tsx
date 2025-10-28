@@ -249,12 +249,13 @@ export function MyLlmSettingsCard({ adminEnforced = false, allowedProviders }: M
               <div className="relative mt-1">
                 <Input
                   id="apiKey"
+                  name="apiKey"
                   type={showApiKey ? 'text' : 'password'}
                   value={formData.apiKey}
                   onChange={(e) => handleInputChange('apiKey', e.target.value)}
                   placeholder="Enter your API key"
                   className="pr-10"
-                  autoComplete="off"
+                  autoComplete="new-password"
                   onCopy={(e) => e.preventDefault()}
                   onCut={(e) => e.preventDefault()}
                 />

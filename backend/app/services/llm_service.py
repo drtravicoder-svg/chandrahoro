@@ -466,6 +466,78 @@ class LlmService:
                 "error": f"Failed to generate chat response: {str(e)}"
             }
 
+    async def generate_compatibility_analysis(
+        self,
+        db: AsyncSession,
+        user_id: str,
+        primary_chart_data: Dict[str, Any],
+        partner_chart_data: Dict[str, Any],
+        analysis_focus: Optional[List[str]] = None
+    ) -> Dict[str, Any]:
+        """
+        Generate AI compatibility analysis between two charts.
+
+        Args:
+            db: Database session
+            user_id: User ID
+            primary_chart_data: Primary person's chart data
+            partner_chart_data: Partner's chart data
+            analysis_focus: Areas to focus on (emotional, intellectual, etc.)
+
+        Returns:
+            Compatibility analysis result with content and metadata
+        """
+        # Get user's LLM configuration
+        config = await self.get_config(db, user_id)
+        if not config or not config.is_active:
+            return {
+                "success": False,
+                "error": "No active LLM configuration found"
+            }
+
+        # Retrieve and decrypt API key
+        encrypted_key = await self._retrieve_encrypted_key(config.key_vault_ref)
+        api_key = self.vault.decrypt_key(encrypted_key)
+
+        try:
+            # Generate compatibility analysis using the configured provider
+            result = await self._generate_with_provider(
+                config.provider, api_key, config.model,
+                {
+                    "primary_chart": primary_chart_data,
+                    "partner_chart": partner_chart_data,
+                    "focus_areas": analysis_focus or []
+                },
+                "compatibility"
+            )
+
+            # Log usage if successful
+            if result.get("success"):
+                await self._log_audit(
+                    db, user_id, AuditAction.TEST, "compatibility",
+                    provider=config.provider, model=config.model,
+                    success=True
+                )
+
+                # Update usage tracking
+                config.usage_today += 1
+                config.last_used_at = datetime.utcnow()
+                await db.commit()
+
+            return result
+
+        except Exception as e:
+            logger.error(f"Error generating compatibility analysis: {e}")
+            await self._log_audit(
+                db, user_id, AuditAction.TEST, "compatibility",
+                provider=config.provider, model=config.model,
+                success=False, error_message=str(e)
+            )
+            return {
+                "success": False,
+                "error": f"Failed to generate compatibility analysis: {str(e)}"
+            }
+
     async def _generate_with_provider(
         self,
         provider: LlmProvider,
@@ -520,8 +592,12 @@ class LlmService:
 
             if request_type == "interpretation":
                 prompt = self._build_interpretation_prompt(data)
-            else:  # chat
+            elif request_type == "chat":
                 prompt = self._build_chat_prompt(data["chart_data"], data["question"], data["history"])
+            elif request_type == "compatibility":
+                prompt = self._build_compatibility_prompt(data["primary_chart"], data["partner_chart"], data["focus_areas"])
+            else:
+                raise ValueError(f"Unknown request type: {request_type}")
 
             response = client.chat.completions.create(
                 model=model,
@@ -559,8 +635,12 @@ class LlmService:
 
             if request_type == "interpretation":
                 prompt = self._build_interpretation_prompt(data)
-            else:  # chat
+            elif request_type == "chat":
                 prompt = self._build_chat_prompt(data["chart_data"], data["question"], data["history"])
+            elif request_type == "compatibility":
+                prompt = self._build_compatibility_prompt(data["primary_chart"], data["partner_chart"], data["focus_areas"])
+            else:
+                raise ValueError(f"Unknown request type: {request_type}")
 
             response = client.chat.completions.create(
                 model=model,
@@ -598,8 +678,12 @@ class LlmService:
 
             if request_type == "interpretation":
                 prompt = self._build_interpretation_prompt(data)
-            else:  # chat
+            elif request_type == "chat":
                 prompt = self._build_chat_prompt(data["chart_data"], data["question"], data["history"])
+            elif request_type == "compatibility":
+                prompt = self._build_compatibility_prompt(data["primary_chart"], data["partner_chart"], data["focus_areas"])
+            else:
+                raise ValueError(f"Unknown request type: {request_type}")
 
             response = client.messages.create(
                 model=model,
@@ -644,8 +728,18 @@ Chart Data:
         # Add planetary positions
         if "planets" in chart_data:
             prompt += "Planetary Positions:\n"
-            for planet, data in chart_data["planets"].items():
-                prompt += f"  {planet}: {data.get('sign', 'Unknown')} {data.get('longitude', 0):.2f}°\n"
+            planets = chart_data["planets"]
+            if isinstance(planets, list):
+                # Handle list format (from frontend)
+                for planet_data in planets:
+                    name = planet_data.get('name', 'Unknown')
+                    sign = planet_data.get('sign', 'Unknown')
+                    longitude = planet_data.get('sidereal_longitude', planet_data.get('longitude', 0))
+                    prompt += f"  {name}: {sign} {longitude:.2f}°\n"
+            elif isinstance(planets, dict):
+                # Handle dict format (legacy)
+                for planet, data in planets.items():
+                    prompt += f"  {planet}: {data.get('sign', 'Unknown')} {data.get('longitude', 0):.2f}°\n"
             prompt += "\n"
 
         prompt += """Please provide interpretation covering:
@@ -680,8 +774,18 @@ Chart Data:
         # Add planetary positions
         if "planets" in chart_data:
             prompt += "Planetary Positions:\n"
-            for planet, data in chart_data["planets"].items():
-                prompt += f"  {planet}: {data.get('sign', 'Unknown')} {data.get('longitude', 0):.2f}°\n"
+            planets = chart_data["planets"]
+            if isinstance(planets, list):
+                # Handle list format (from frontend)
+                for planet_data in planets:
+                    name = planet_data.get('name', 'Unknown')
+                    sign = planet_data.get('sign', 'Unknown')
+                    longitude = planet_data.get('sidereal_longitude', planet_data.get('longitude', 0))
+                    prompt += f"  {name}: {sign} {longitude:.2f}°\n"
+            elif isinstance(planets, dict):
+                # Handle dict format (legacy)
+                for planet, data in planets.items():
+                    prompt += f"  {planet}: {data.get('sign', 'Unknown')} {data.get('longitude', 0):.2f}°\n"
             prompt += "\n"
 
         # Add conversation history
@@ -695,5 +799,79 @@ Chart Data:
 
         prompt += f"Question: {question}\n\n"
         prompt += "Please provide a detailed answer based on Vedic astrology principles and the chart data above."
+
+        return prompt
+
+    def _build_compatibility_prompt(
+        self,
+        primary_chart: Dict[str, Any],
+        partner_chart: Dict[str, Any],
+        focus_areas: List[str]
+    ) -> str:
+        """Build prompt for compatibility analysis."""
+        prompt = """Provide a comprehensive Vedic astrology compatibility analysis between these two birth charts:
+
+PRIMARY PERSON'S CHART:
+"""
+
+        # Add primary person's birth info
+        if "birth_info" in primary_chart:
+            birth_info = primary_chart["birth_info"]
+            prompt += f"Name: {birth_info.get('name', 'Person 1')}\n"
+            prompt += f"Date: {birth_info.get('date', 'Unknown')}\n"
+            prompt += f"Time: {birth_info.get('time', 'Unknown')}\n"
+            prompt += f"Location: {birth_info.get('location', 'Unknown')}\n\n"
+
+        # Add primary person's planetary positions
+        if "planets" in primary_chart:
+            prompt += "Planetary Positions:\n"
+            planets = primary_chart["planets"]
+            if isinstance(planets, list):
+                for planet_data in planets:
+                    name = planet_data.get('name', 'Unknown')
+                    sign = planet_data.get('sign', 'Unknown')
+                    longitude = planet_data.get('sidereal_longitude', planet_data.get('longitude', 0))
+                    prompt += f"  {name}: {sign} {longitude:.2f}°\n"
+            elif isinstance(planets, dict):
+                for planet, data in planets.items():
+                    prompt += f"  {planet}: {data.get('sign', 'Unknown')} {data.get('longitude', 0):.2f}°\n"
+            prompt += "\n"
+
+        prompt += """
+PARTNER'S CHART:
+"""
+
+        # Add partner's birth info
+        if "birth_info" in partner_chart:
+            birth_info = partner_chart["birth_info"]
+            prompt += f"Name: {birth_info.get('name', 'Person 2')}\n"
+            prompt += f"Date: {birth_info.get('date', 'Unknown')}\n"
+            prompt += f"Time: {birth_info.get('time', 'Unknown')}\n"
+            prompt += f"Location: {birth_info.get('location', 'Unknown')}\n\n"
+
+        # Add focus areas if specified
+        if focus_areas:
+            prompt += f"Focus Areas: {', '.join(focus_areas)}\n\n"
+
+        prompt += """Please provide a detailed compatibility analysis covering:
+
+1. **Overall Compatibility Score** (1-10 scale with explanation)
+2. **Emotional Compatibility** - Moon signs, emotional needs, nurturing styles
+3. **Intellectual Compatibility** - Mercury positions, communication styles, mental approach
+4. **Physical/Attraction Compatibility** - Mars and Venus positions, physical chemistry
+5. **Spiritual Compatibility** - Jupiter positions, life philosophy, growth potential
+6. **Relationship Dynamics** - 7th house analysis, relationship patterns
+7. **Challenges & Growth Areas** - Potential conflicts and how to overcome them
+8. **Long-term Potential** - Marriage compatibility, family life, shared goals
+9. **Remedial Suggestions** - Gemstones, mantras, or practices to enhance compatibility
+
+Use traditional Vedic astrology principles including:
+- Guna Milan (Ashtakoot matching)
+- Manglik Dosha analysis
+- Planetary aspects between charts
+- House overlays and synastry
+- Dasha compatibility
+
+Be specific about planetary positions and provide practical relationship advice."""
 
         return prompt

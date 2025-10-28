@@ -52,6 +52,7 @@ export const Field = React.forwardRef<HTMLInputElement, FieldProps>(
             ref={ref}
             type={inputType}
             disabled={disabled}
+            autoComplete={props.autoComplete || (type === 'email' ? 'email' : type === 'password' ? 'current-password' : 'off')}
             className={cn(
               'w-full px-4 py-2.5 rounded-lg border-2 border-saffron-200 bg-white text-charcoal placeholder-gray-400 transition-all duration-150',
               'focus:border-saffron-500 focus:outline-none focus:ring-2 focus:ring-saffron-200/50',

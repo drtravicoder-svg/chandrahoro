@@ -102,6 +102,9 @@ export default function LoginPage() {
                   placeholder="you@example.com"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
+                  autoComplete="email"
+                  name="email"
+                  id="email"
                   required
                 />
 
@@ -111,6 +114,9 @@ export default function LoginPage() {
                   placeholder="••••••••"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
+                  autoComplete="current-password"
+                  name="password"
+                  id="password"
                   required
                 />
 

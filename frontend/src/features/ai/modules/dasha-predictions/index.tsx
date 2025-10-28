@@ -39,9 +39,19 @@ export default function DashaPredictionsModule({ chartData, onClose }: AiModuleP
         await new Promise(resolve => setTimeout(resolve, 2000));
         
         // Mock predictions based on chart data
+        // Safely extract planet name from various possible data structures
+        let planetName = 'Venus'; // Default fallback
+        if (chartData?.current_dasha) {
+          if (typeof chartData.current_dasha.planet === 'string') {
+            planetName = chartData.current_dasha.planet;
+          } else if (chartData.current_dasha.mahadasha?.planet) {
+            planetName = chartData.current_dasha.mahadasha.planet;
+          }
+        }
+
         const mockPredictions = {
           currentDasha: {
-            planet: chartData?.current_dasha?.mahadasha || 'Venus',
+            planet: planetName,
             period: '2023-2030',
             phase: 'Middle Phase',
             influence: 'Positive',
