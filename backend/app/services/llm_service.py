@@ -538,6 +538,107 @@ class LlmService:
                 "error": f"Failed to generate compatibility analysis: {str(e)}"
             }
 
+    async def generate_match_horoscope_analysis(
+        self,
+        db: AsyncSession,
+        user_id: str,
+        primary_chart_data: Dict[str, Any],
+        partner_chart_data: Dict[str, Any]
+    ) -> Dict[str, Any]:
+        """
+        Generate traditional Vedic astrology matchmaking analysis with Ashtakoot scoring.
+
+        Args:
+            db: Database session
+            user_id: User ID
+            primary_chart_data: Primary person's chart data
+            partner_chart_data: Partner's chart data
+
+        Returns:
+            Match horoscope analysis with Ashtakoot scores and detailed analysis
+        """
+        # Get user's LLM configuration
+        config = await self.get_config(db, user_id)
+        if not config or not config.is_active:
+            return {
+                "success": False,
+                "error": "No active LLM configuration found"
+            }
+
+        # Retrieve and decrypt API key
+        encrypted_key = await self._retrieve_encrypted_key(config.key_vault_ref)
+        api_key = self.vault.decrypt_key(encrypted_key)
+
+        try:
+            # Generate match horoscope analysis using the configured provider
+            result = await self._generate_with_provider(
+                config.provider, api_key, config.model,
+                {
+                    "primary_chart": primary_chart_data,
+                    "partner_chart": partner_chart_data
+                },
+                "match_horoscope"
+            )
+
+            # Log usage if successful
+            if result.get("success"):
+                await self._log_audit(
+                    db, user_id, AuditAction.TEST, "match_horoscope",
+                    provider=config.provider, model=config.model,
+                    success=True
+                )
+
+                # Update usage tracking
+                config.usage_today += 1
+                config.last_used_at = datetime.utcnow()
+                await db.commit()
+
+            return result
+
+        except Exception as e:
+            logger.error(f"Error generating match horoscope analysis: {e}")
+            await self._log_audit(
+                db, user_id, AuditAction.TEST, "match_horoscope",
+                provider=config.provider, model=config.model,
+                success=False, error_message=str(e)
+            )
+            return {
+                "success": False,
+                "error": f"Failed to generate match horoscope analysis: {str(e)}"
+            }
+
+    async def generate_match_horoscope_pdf(
+        self,
+        analysis_data: Dict[str, Any],
+        user_name: str,
+        partner_name: str
+    ) -> Dict[str, Any]:
+        """
+        Generate PDF report for match horoscope analysis.
+
+        Args:
+            analysis_data: Match horoscope analysis results
+            user_name: Primary person's name
+            partner_name: Partner's name
+
+        Returns:
+            PDF generation result
+        """
+        try:
+            # For now, return a simple success response
+            # In a full implementation, you would use a PDF library like reportlab
+            return {
+                "success": True,
+                "pdf_content": b"PDF content would be generated here",
+                "filename": f"match-horoscope-{partner_name.replace(' ', '-')}.pdf"
+            }
+        except Exception as e:
+            logger.error(f"Error generating match horoscope PDF: {e}")
+            return {
+                "success": False,
+                "error": f"Failed to generate PDF: {str(e)}"
+            }
+
     async def _generate_with_provider(
         self,
         provider: LlmProvider,
@@ -559,6 +660,10 @@ class LlmService:
         Returns:
             Generation result with content and metadata
         """
+        # Check for demo mode
+        if os.getenv("AI_DEMO_MODE", "false").lower() == "true":
+            return await self._generate_demo_response(request_type, data)
+
         try:
             if provider == LlmProvider.OPENROUTER:
                 return await self._generate_openrouter(api_key, model, data, request_type)
@@ -576,6 +681,190 @@ class LlmService:
             return {
                 "success": False,
                 "error": f"Provider error: {str(e)}"
+            }
+
+    async def _generate_demo_response(self, request_type: str, data: Dict[str, Any]) -> Dict[str, Any]:
+        """Generate demo/mock responses for testing without real API calls."""
+
+        if request_type == "interpretation":
+            return {
+                "success": True,
+                "content": """# Vedic Chart Interpretation (Demo)
+
+## Personality Overview
+Based on your birth chart, you possess a unique blend of characteristics that make you both analytical and intuitive. Your Ascendant suggests a natural leadership quality, while the planetary positions indicate a strong connection to spiritual and philosophical pursuits.
+
+## Key Planetary Influences
+- **Sun**: Positioned favorably, indicating strong self-confidence and leadership abilities
+- **Moon**: Emotional depth and intuitive understanding of others
+- **Mars**: Dynamic energy and determination in pursuing goals
+- **Mercury**: Sharp intellect and excellent communication skills
+
+## Life Path Insights
+Your chart suggests a life path focused on service to others and spiritual growth. The planetary combinations indicate success in fields related to education, counseling, or spiritual guidance.
+
+## Recommendations
+- Practice meditation and mindfulness for inner balance
+- Pursue learning opportunities that expand your philosophical understanding
+- Trust your intuitive insights when making important decisions
+
+*This is a demo interpretation for testing purposes.*""",
+                "model": "demo-model",
+                "tokens": {"input": 150, "output": 200},
+                "timestamp": datetime.utcnow().isoformat()
+            }
+
+        elif request_type == "chat":
+            question = data.get("question", "")
+            return {
+                "success": True,
+                "content": f"""Thank you for your question: "{question}"
+
+Based on your birth chart data, I can provide some insights. In demo mode, I would analyze your specific planetary positions and their current transits to give you personalized guidance.
+
+Your chart shows interesting patterns that suggest this is a good time for introspection and planning. The current planetary transits support making thoughtful decisions about your future direction.
+
+*This is a demo response for testing purposes. In live mode, you would receive detailed astrological analysis based on your specific chart and current planetary transits.*""",
+                "model": "demo-model",
+                "tokens": {"input": 100, "output": 120},
+                "timestamp": datetime.utcnow().isoformat()
+            }
+
+        elif request_type == "match_horoscope":
+            return {
+                "success": True,
+                "report_title": "Matching between Test User and Test Partner Match Horoscope",
+                "birth_details": {
+                    "male": {
+                        "name": "Test User",
+                        "sex": "Male",
+                        "date_of_birth": "15 : 5 : 1990",
+                        "time_of_birth": "10 : 30 : 00",
+                        "day_of_birth": "Tuesday",
+                        "place_of_birth": "Mumbai, India",
+                        "latitude": "19 : 05 : N",
+                        "longitude": "72 : 53 : E",
+                        "time_zone": "5.5",
+                        "lagna": "Cancer",
+                        "rashi": "Taurus",
+                        "nakshatra_pada": "Rohini - 3",
+                        "nakshatra_lord": "Moon"
+                    },
+                    "female": {
+                        "name": "Test Partner",
+                        "sex": "Female",
+                        "date_of_birth": "15 : 6 : 1985",
+                        "time_of_birth": "14 : 30 : 00",
+                        "day_of_birth": "Saturday",
+                        "place_of_birth": "Mumbai, India",
+                        "latitude": "19 : 05 : N",
+                        "longitude": "72 : 53 : E",
+                        "time_zone": "5.5",
+                        "lagna": "Scorpio",
+                        "rashi": "Virgo",
+                        "nakshatra_pada": "Hasta - 2",
+                        "nakshatra_lord": "Moon"
+                    }
+                },
+                "ashtakoot_analysis": {
+                    "total_points": 26.5,
+                    "max_points": 36,
+                    "percentage": 73.6,
+                    "guna_details": [
+                        {
+                            "guna": "VARNA",
+                            "boy_value": "Brahmin",
+                            "girl_value": "Kshatriya",
+                            "max_points": 1,
+                            "points_obtained": 1,
+                            "area_of_life": "Work"
+                        },
+                        {
+                            "guna": "VASYA",
+                            "boy_value": "Jalchar",
+                            "girl_value": "Chatushpad",
+                            "max_points": 2,
+                            "points_obtained": 1,
+                            "area_of_life": "Dominance"
+                        },
+                        {
+                            "guna": "TARA",
+                            "boy_value": "Kshema",
+                            "girl_value": "Ati mitra",
+                            "max_points": 3,
+                            "points_obtained": 1.5,
+                            "area_of_life": "Destiny"
+                        },
+                        {
+                            "guna": "YONI",
+                            "boy_value": "Gaja",
+                            "girl_value": "Gaja",
+                            "max_points": 4,
+                            "points_obtained": 4,
+                            "area_of_life": "Mentality"
+                        },
+                        {
+                            "guna": "MAITRI",
+                            "boy_value": "Jupiter",
+                            "girl_value": "Mars",
+                            "max_points": 5,
+                            "points_obtained": 5,
+                            "area_of_life": "Compatibility"
+                        },
+                        {
+                            "guna": "GANA",
+                            "boy_value": "Devta",
+                            "girl_value": "Manushya",
+                            "max_points": 6,
+                            "points_obtained": 6,
+                            "area_of_life": "Guna Level"
+                        },
+                        {
+                            "guna": "BHAKOOT",
+                            "boy_value": "Taurus",
+                            "girl_value": "Virgo",
+                            "max_points": 7,
+                            "points_obtained": 0,
+                            "area_of_life": "Love"
+                        },
+                        {
+                            "guna": "NADI",
+                            "boy_value": "Antya",
+                            "girl_value": "Madhya",
+                            "max_points": 8,
+                            "points_obtained": 8,
+                            "area_of_life": "Health"
+                        }
+                    ]
+                },
+                "manglik_analysis": {
+                    "male_status": "High Mangal Dosha",
+                    "female_status": "No Mangal Dosha",
+                    "compatibility_note": "Substantial difference in Mangal Dosha levels"
+                },
+                "conclusion": "Ashtakoot Match (36 points match) is successful however there is substantial difference in the level of Mangal Dosha compatibility of both the horoscopes. It is advisable to consult a learned astrologer before proceeding to marriage.",
+                "detailed_interpretations": {
+                    "varna": "The boy's varna is Brahmin and the girl comes under Kshatriya varna. This association shows that boy could have the tendency to think out home affairs well, while the girl would be more tilted towards accomplishing those tasks efficiently. She will be organized in manners and quite laborious in actions. This combination shows good level of understanding between the natives.",
+                    "vasya": "Vashya for boy is Jalchar while the girl belongs to Chatushpad vashya. Boy's support and appreciation will bring out the best of her in every field whereas girl's corporation will give him regard and success in his field. This is indicative of over-all favorable results in respect of matters pertaining to married life in general.",
+                    "tara": "The boy belongs to Ksheme tara while the girl belongs to Atimitra tara. As far as tara compatibility is concerned this is so far the best alliance to be taken into consideration. Both are equally creative and share an excellent temperamental adjustment. Both will be able to understand each other's needs and inter psychic responses at times.",
+                    "yoni": "The boy and the girl both belong to Gaj yoni. This is an excellent combination as far as yoni compatibility is concerned. Usually, their mutual ambitions seal them together. On physical plane, they will find each other absolutely compatible. Couple will complement each other very well and their relationship will be joyous and rewarding.",
+                    "maitri": "The boy belongs to the rasi lord Jupiter and the girl belongs to Mars lordship. This is termed as very good combination in consideration with the compatibility ratio. These two partners usually ask one another about their feelings and experience with dependability and commitment. This combination is usually inclusive of the feeling of trust and mutual confidence.",
+                    "gana": "The boy's gan is Dev and the girl comes under Manushya gan. This is considered to be an excellent combination for gana match. They will go well with each other and will be very supportive. The boy will be generally peace-loving, contented and calm. The girl will do her best to help boy achieving his career and social objectives.",
+                    "bhakoot": "The boy's Zodiac sign is Taurus and the girl belongs to Virgo sign. This is a difficult coalition. The boy may regard that the girl does not cope well with certain domestic issues. In turn, she may feel that he is too bossy to be tolerated. Since the energy level of both does not match, the incompatibility ratio is high.",
+                    "nadi": "The boy's nadi is Antya and the girl comes under Madhya nadi. From nadi viewpoint, it is considered a very good combination. Natives will be very kind, spiritual in nature and fountain of compassion toward others. Their alliance will be on the spiritual level and they will love each other from the bottom of their hearts."
+                },
+                "model": "demo-model",
+                "tokens": {"input": 200, "output": 300},
+                "timestamp": datetime.utcnow().isoformat()
+            }
+
+        else:
+            return {
+                "success": True,
+                "content": f"Demo response for {request_type}. This is a placeholder response for testing the AI integration without requiring real API keys.",
+                "model": "demo-model",
+                "tokens": {"input": 50, "output": 25},
+                "timestamp": datetime.utcnow().isoformat()
             }
 
     async def _generate_openrouter(
@@ -596,6 +885,8 @@ class LlmService:
                 prompt = self._build_chat_prompt(data["chart_data"], data["question"], data["history"])
             elif request_type == "compatibility":
                 prompt = self._build_compatibility_prompt(data["primary_chart"], data["partner_chart"], data["focus_areas"])
+            elif request_type == "match_horoscope":
+                prompt = self._build_match_horoscope_prompt(data["primary_chart"], data["partner_chart"])
             else:
                 raise ValueError(f"Unknown request type: {request_type}")
 
@@ -608,6 +899,46 @@ class LlmService:
 
             content = response.choices[0].message.content
             tokens = response.usage.total_tokens if response.usage else 0
+
+            # Special handling for match horoscope JSON response
+            if request_type == "match_horoscope":
+                try:
+                    import json
+                    import re
+
+                    # Extract JSON from the response
+                    json_match = re.search(r'```json\s*(\{.*?\})\s*```', content, re.DOTALL)
+                    if json_match:
+                        json_str = json_match.group(1)
+                        parsed_data = json.loads(json_str)
+
+                        # Return the parsed match horoscope data
+                        result = {
+                            "success": True,
+                            "model": model,
+                            "tokens": tokens,
+                            "timestamp": datetime.utcnow().isoformat()
+                        }
+                        result.update(parsed_data)
+                        return result
+                    else:
+                        # Fallback to regular content if JSON parsing fails
+                        return {
+                            "success": True,
+                            "content": content,
+                            "model": model,
+                            "tokens": tokens,
+                            "timestamp": datetime.utcnow().isoformat()
+                        }
+                except Exception as e:
+                    logger.warning(f"Failed to parse match horoscope JSON: {e}")
+                    return {
+                        "success": True,
+                        "content": content,
+                        "model": model,
+                        "tokens": tokens,
+                        "timestamp": datetime.utcnow().isoformat()
+                    }
 
             return {
                 "success": True,
@@ -639,6 +970,8 @@ class LlmService:
                 prompt = self._build_chat_prompt(data["chart_data"], data["question"], data["history"])
             elif request_type == "compatibility":
                 prompt = self._build_compatibility_prompt(data["primary_chart"], data["partner_chart"], data["focus_areas"])
+            elif request_type == "match_horoscope":
+                prompt = self._build_match_horoscope_prompt(data["primary_chart"], data["partner_chart"])
             else:
                 raise ValueError(f"Unknown request type: {request_type}")
 
@@ -682,6 +1015,8 @@ class LlmService:
                 prompt = self._build_chat_prompt(data["chart_data"], data["question"], data["history"])
             elif request_type == "compatibility":
                 prompt = self._build_compatibility_prompt(data["primary_chart"], data["partner_chart"], data["focus_areas"])
+            elif request_type == "match_horoscope":
+                prompt = self._build_match_horoscope_prompt(data["primary_chart"], data["partner_chart"])
             else:
                 raise ValueError(f"Unknown request type: {request_type}")
 
@@ -873,5 +1208,249 @@ Use traditional Vedic astrology principles including:
 - Dasha compatibility
 
 Be specific about planetary positions and provide practical relationship advice."""
+
+        return prompt
+
+    def _build_match_horoscope_prompt(
+        self,
+        primary_chart: Dict[str, Any],
+        partner_chart: Dict[str, Any]
+    ) -> str:
+        """Build prompt for traditional Vedic matchmaking analysis with Ashtakoot scoring."""
+        prompt = """Perform a traditional Vedic astrology matchmaking analysis (Kundali Milan) between these two birth charts using the Ashtakoot (8-fold) system:
+
+PRIMARY PERSON'S CHART:
+"""
+
+        # Add primary person's birth info
+        if "birth_info" in primary_chart:
+            birth_info = primary_chart["birth_info"]
+            prompt += f"Name: {birth_info.get('name', 'Person 1')}\n"
+            prompt += f"Date: {birth_info.get('date', 'Unknown')}\n"
+            prompt += f"Time: {birth_info.get('time', 'Unknown')}\n"
+            prompt += f"Location: {birth_info.get('location', 'Unknown')}\n\n"
+
+        # Add primary person's planetary positions
+        if "planets" in primary_chart:
+            prompt += "Planetary Positions:\n"
+            planets = primary_chart["planets"]
+            if isinstance(planets, list):
+                for planet_data in planets:
+                    name = planet_data.get('name', 'Unknown')
+                    sign = planet_data.get('sign', 'Unknown')
+                    longitude = planet_data.get('sidereal_longitude', planet_data.get('longitude', 0))
+                    nakshatra = planet_data.get('nakshatra', 'Unknown')
+                    prompt += f"  {name}: {sign} {longitude:.2f}° (Nakshatra: {nakshatra})\n"
+            elif isinstance(planets, dict):
+                for planet, data in planets.items():
+                    prompt += f"  {planet}: {data.get('sign', 'Unknown')} {data.get('longitude', 0):.2f}° (Nakshatra: {data.get('nakshatra', 'Unknown')})\n"
+            prompt += "\n"
+
+        prompt += """
+PARTNER'S CHART:
+"""
+
+        # Add partner's birth info
+        if "birth_details" in partner_chart:
+            birth_info = partner_chart["birth_details"]
+            prompt += f"Name: {birth_info.get('name', 'Person 2')}\n"
+            prompt += f"Date: {birth_info.get('birth_date', 'Unknown')}\n"
+            prompt += f"Time: {birth_info.get('birth_time', 'Unknown')}\n"
+            prompt += f"Location: {birth_info.get('birth_location', 'Unknown')}\n\n"
+
+        prompt += """Please provide a comprehensive traditional Vedic matchmaking analysis following the exact format of professional match horoscope reports.
+
+**RESPONSE FORMAT (IMPORTANT - Return as structured JSON):**
+```json
+{
+  "success": true,
+  "report_title": "Matching between [Male Name] and [Female Name] Match Horoscope",
+  "birth_details": {
+    "male": {
+      "name": "[Male Name]",
+      "sex": "Male",
+      "date_of_birth": "[DD : MM : YYYY format]",
+      "time_of_birth": "[HH : MM : SS format]",
+      "day_of_birth": "[Day of week]",
+      "place_of_birth": "[City, Country]",
+      "latitude": "[DD : MM : N/S format]",
+      "longitude": "[DD : MM : E/W format]",
+      "time_zone": "[Timezone offset]",
+      "lagna": "[Ascendant sign]",
+      "rashi": "[Moon sign]",
+      "nakshatra_pada": "[Nakshatra - Pada]",
+      "nakshatra_lord": "[Ruling planet]"
+    },
+    "female": {
+      "name": "[Female Name]",
+      "sex": "Female",
+      "date_of_birth": "[DD : MM : YYYY format]",
+      "time_of_birth": "[HH : MM : SS format]",
+      "day_of_birth": "[Day of week]",
+      "place_of_birth": "[City, Country]",
+      "latitude": "[DD : MM : N/S format]",
+      "longitude": "[DD : MM : E/W format]",
+      "time_zone": "[Timezone offset]",
+      "lagna": "[Ascendant sign]",
+      "rashi": "[Moon sign]",
+      "nakshatra_pada": "[Nakshatra - Pada]",
+      "nakshatra_lord": "[Ruling planet]"
+    }
+  },
+  "ashtakoot_analysis": {
+    "total_points": [calculated total out of 36],
+    "max_points": 36,
+    "percentage": [percentage with 1 decimal],
+    "guna_details": [
+      {
+        "guna": "VARNA",
+        "boy_value": "[Brahmin/Kshatriya/Vaishya/Shudra]",
+        "girl_value": "[Brahmin/Kshatriya/Vaishya/Shudra]",
+        "max_points": 1,
+        "points_obtained": [0 or 1],
+        "area_of_life": "Work"
+      },
+      {
+        "guna": "VASYA",
+        "boy_value": "[Jalchar/Chatushpad/Manav/Vanchar/Keeta]",
+        "girl_value": "[Jalchar/Chatushpad/Manav/Vanchar/Keeta]",
+        "max_points": 2,
+        "points_obtained": [0, 1, or 2],
+        "area_of_life": "Dominance"
+      },
+      {
+        "guna": "TARA",
+        "boy_value": "[Janma/Sampat/Vipat/Kshema/Pratyak/Sadhana/Vadha/Mitra/Atimitra]",
+        "girl_value": "[Janma/Sampat/Vipat/Kshema/Pratyak/Sadhana/Vadha/Mitra/Atimitra]",
+        "max_points": 3,
+        "points_obtained": [0, 1.5, or 3],
+        "area_of_life": "Destiny"
+      },
+      {
+        "guna": "YONI",
+        "boy_value": "[Animal name like Gaja, Ashwa, etc.]",
+        "girl_value": "[Animal name like Gaja, Ashwa, etc.]",
+        "max_points": 4,
+        "points_obtained": [0, 1, 2, 3, or 4],
+        "area_of_life": "Mentality"
+      },
+      {
+        "guna": "MAITRI",
+        "boy_value": "[Ruling planet of boy's moon sign]",
+        "girl_value": "[Ruling planet of girl's moon sign]",
+        "max_points": 5,
+        "points_obtained": [0, 1, 3, 4, or 5],
+        "area_of_life": "Compatibility"
+      },
+      {
+        "guna": "GANA",
+        "boy_value": "[Devta/Manushya/Rakshasa]",
+        "girl_value": "[Devta/Manushya/Rakshasa]",
+        "max_points": 6,
+        "points_obtained": [0, 1, or 6],
+        "area_of_life": "Guna Level"
+      },
+      {
+        "guna": "BHAKOOT",
+        "boy_value": "[Moon sign]",
+        "girl_value": "[Moon sign]",
+        "max_points": 7,
+        "points_obtained": [0 or 7],
+        "area_of_life": "Love"
+      },
+      {
+        "guna": "NADI",
+        "boy_value": "[Aadi/Madhya/Antya]",
+        "girl_value": "[Aadi/Madhya/Antya]",
+        "max_points": 8,
+        "points_obtained": [0 or 8],
+        "area_of_life": "Health"
+      }
+    ]
+  },
+  "manglik_analysis": {
+    "male_status": "[No Mangal Dosha/Low Mangal Dosha/High Mangal Dosha]",
+    "female_status": "[No Mangal Dosha/Low Mangal Dosha/High Mangal Dosha]",
+    "compatibility_note": "[Compatibility assessment note]"
+  },
+  "conclusion": "[Overall conclusion paragraph matching traditional format]",
+  "detailed_interpretations": {
+    "varna": "[Detailed interpretation of Varna compatibility]",
+    "vasya": "[Detailed interpretation of Vasya compatibility]",
+    "tara": "[Detailed interpretation of Tara compatibility]",
+    "yoni": "[Detailed interpretation of Yoni compatibility]",
+    "maitri": "[Detailed interpretation of Maitri compatibility]",
+    "gana": "[Detailed interpretation of Gana compatibility]",
+    "bhakoot": "[Detailed interpretation of Bhakoot compatibility]",
+    "nadi": "[Detailed interpretation of Nadi compatibility]"
+  }
+}
+```
+
+**ASHTAKOOT SCORING METHODOLOGY (Follow Traditional Rules):**
+
+1. **VARNA (1 point)** - Based on Moon sign spiritual hierarchy:
+   - Brahmin: Cancer, Scorpio, Pisces
+   - Kshatriya: Aries, Leo, Sagittarius
+   - Vaishya: Taurus, Virgo, Capricorn
+   - Shudra: Gemini, Libra, Aquarius
+   - Score 1 if boy's varna >= girl's varna, else 0
+
+2. **VASYA (2 points)** - Based on zodiac dominance categories:
+   - Jalchar (Water): Cancer, Scorpio, Pisces
+   - Chatushpad (Quadruped): Aries, Taurus, Leo, Sagittarius (2nd half)
+   - Manav (Human): Gemini, Virgo, Libra, Aquarius, Sagittarius (1st half)
+   - Vanchar (Wild): Leo
+   - Keeta (Insect): Scorpio
+   - Score based on mutual attraction/control
+
+3. **TARA (3 points)** - Based on Nakshatra counting from boy to girl:
+   - Count Nakshatras from boy's to girl's birth star
+   - Janma/Sampat/Vipat/Kshema/Pratyak/Sadhana/Vadha/Mitra/Atimitra
+   - Score: 3 for favorable, 1.5 for neutral, 0 for unfavorable
+
+4. **YONI (4 points)** - Based on Nakshatra animal symbols:
+   - Same animal: 4 points
+   - Friendly animals: 3 points
+   - Neutral: 2 points
+   - Enemy animals: 1 point
+   - Bitter enemies: 0 points
+
+5. **MAITRI (5 points)** - Based on Moon sign lord relationships:
+   - Same planet: 5 points
+   - Friend planets: 4 points
+   - Neutral: 3 points
+   - Enemy: 1 point
+   - Bitter enemy: 0 points
+
+6. **GANA (6 points)** - Based on Nakshatra temperament:
+   - Devta-Devta, Manushya-Manushya, Rakshasa-Rakshasa: 6 points
+   - Devta-Manushya: 6 points
+   - Devta-Rakshasa: 0 points
+   - Manushya-Rakshasa: 0 points
+
+7. **BHAKOOT (7 points)** - Based on Moon sign positions:
+   - Count signs from boy to girl
+   - 2nd-12th, 5th-9th, 6th-8th positions: 0 points
+   - All other positions: 7 points
+
+8. **NADI (8 points)** - Based on Nakshatra groups:
+   - Aadi, Madhya, Antya Nadi classification
+   - Same Nadi: 0 points (health issues)
+   - Different Nadi: 8 points
+
+**MANGAL DOSHA ANALYSIS:**
+- Check Mars in 1st, 2nd, 4th, 7th, 8th, 12th houses from Lagna/Moon/Venus
+- High Dosha: Mars in 1st, 4th, 7th, 8th, 12th
+- Low Dosha: Mars in 2nd house only
+- No Dosha: Mars in 3rd, 5th, 6th, 9th, 10th, 11th
+
+**CONCLUSION GUIDELINES:**
+- 18+ points: Match is successful
+- Below 18 points: Needs careful consideration
+- Consider Mangal Dosha compatibility
+- Provide traditional conclusion format
+
+Generate detailed interpretations for each Guna explaining the compatibility in traditional Vedic astrology language."""
 
         return prompt

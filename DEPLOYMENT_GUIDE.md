@@ -1,4 +1,8 @@
-# Chandrahoro Vedic Astrology Application - Deployment Guide
+# ChandraHoro Azure Deployment Guide
+
+**Version**: 2.1.0
+**Last Updated**: 2025-10-29
+**Target Platform**: Microsoft Azure
 
 ## 📋 Pre-Deployment Checklist
 
@@ -8,12 +12,16 @@
 - [x] Location search with geocoding APIs implemented
 - [x] Frontend and backend fully functional
 - [x] All core features implemented and tested
+- [x] AI features (Daily Predictions, Yearly Predictions, Prashna) implemented
+- [x] NextAuth.js v4 authentication configured
+- [x] Prisma ORM with MySQL database schema
 
 ### ✅ Dependencies Status
-- [x] Frontend: All dependencies in package.json
-- [x] Backend: All dependencies in requirements.txt
+- [x] Frontend: All dependencies in package.json (Next.js 14.2.15)
+- [x] Backend: All dependencies in requirements.txt (FastAPI 0.104.1)
 - [x] pyswisseph installed and verified
 - [x] aiohttp installed for async API calls
+- [x] Prisma Client configured for MySQL
 
 ---
 
@@ -36,17 +44,129 @@
 
 ---
 
-## 🚀 Deployment Recommendations
+## 🚀 Azure Deployment Architecture
+
+### Recommended Azure Setup
+
+```
+Azure Resource Group: chandrahoro-prod
+├── App Service Plan (Linux, B2 or higher)
+│   ├── Frontend App Service (Node.js 18+)
+│   │   └── Next.js 14 application
+│   └── Backend App Service (Python 3.11+)
+│       └── FastAPI application
+├── Azure Database for MySQL (8.0+)
+│   └── Prisma ORM connection
+├── Azure Storage Account
+│   └── Static assets & backups
+├── Azure Cache for Redis (optional)
+│   └── Session & caching layer
+├── Application Insights
+│   └── Monitoring & logging
+└── Key Vault
+    └── Secrets management
+```
+
+### Prerequisites for Azure Deployment
+
+1. **Azure Account**: Active subscription with sufficient credits
+2. **Azure CLI**: Installed and authenticated (`az login`)
+3. **GitHub Repository**: Code pushed to GitHub
+4. **API Keys**: Anthropic, Google Maps, etc.
+5. **Secrets**: Generated NEXTAUTH_SECRET, JWT_SECRET, etc.
+
+---
+
+## 📝 Part 1: GitHub Repository Setup
+
+### Step 1.1: Initialize Git Repository
+
+```bash
+cd /Users/ravitadakamalla/chandrahoro
+git init
+git config user.name "Your Name"
+git config user.email "your.email@example.com"
+```
+
+### Step 1.2: Create GitHub Repository
+
+1. Go to https://github.com/new
+2. Create repository: `chandrahoro`
+3. Choose: **Private** (recommended)
+4. Do NOT initialize with README
+
+### Step 1.3: Add Remote and Initial Commit
+
+```bash
+# Add GitHub remote
+git remote add origin https://github.com/YOUR_USERNAME/chandrahoro.git
+
+# Create main branch
+git branch -M main
+
+# Stage all files
+git add .
+
+# Initial commit
+git commit -m "Initial commit: ChandraHoro V2.1 - Full-stack Vedic Astrology application
+
+- Frontend: Next.js 14 with Pages Router
+- Backend: Python FastAPI with Swiss Ephemeris
+- Database: MySQL 8.0+ with Prisma ORM
+- Auth: NextAuth.js v4
+- AI: Anthropic Claude integration"
+
+# Push to GitHub
+git push -u origin main
+```
+
+### Step 1.4: Create Production Branch
+
+```bash
+# Create production branch
+git checkout -b production
+git push -u origin production
+
+# Switch back to main
+git checkout main
+```
+
+---
+
+## 🔍 Part 2: Azure Resource Analysis
+
+**⏳ WAITING FOR YOUR SCREENSHOT**
+
+Please provide a screenshot showing your existing Azure resources:
+- Resource groups
+- App Services
+- Database instances
+- Storage accounts
+- Virtual networks
+- Application Insights
+- Key Vault
+
+This will help identify reusable resources and optimize costs.
+
+---
+
+## 🏗️ Part 3: Deployment Architecture Details
 
 ### Frontend Deployment Options
 
-#### Option 1: **Vercel** (Recommended for Next.js)
-- **Pros**: Native Next.js support, automatic deployments, edge functions, analytics
-- **Cons**: Vendor lock-in, pricing based on usage
+#### Option 1: **Azure App Service** (Recommended for full control)
+- **Pros**: Full control, integrated with Azure ecosystem, good for full-stack
+- **Cons**: Requires more configuration than Vercel
+- **Cost**: $15-50+/month depending on tier
+- **Setup Time**: 30-45 minutes
+
+#### Option 2: **Vercel** (Recommended for Next.js)
+- **Pros**: Native Next.js support, automatic deployments, edge functions
+- **Cons**: Vendor lock-in, separate from backend
 - **Cost**: Free tier available, $20+/month for production
 - **Setup Time**: 5 minutes
 
-#### Option 2: **Netlify**
+#### Option 3: **Netlify**
 - **Pros**: Easy setup, good free tier, serverless functions
 - **Cons**: Less optimized for Next.js than Vercel
 - **Cost**: Free tier available, $19+/month for production

@@ -8,15 +8,19 @@
 // Enabled AI features - add module IDs as they're enabled
 export const ENABLED_AI_FEATURES = [
   "chart-interpretation",
-  "dasha-predictions", 
+  "dasha-predictions",
   "yoga-interpretations",
   "transit-analysis",
   "compatibility-analysis",
+  "match-horoscope",
   "remedial-suggestions",
   "personality-insights",
   "career-guidance",
   "relationship-insights",
   "health-indicators",
+  "daily-predictions",
+  "yearly-predictions",
+  "prashna-horary",
   // Add more module IDs as they're developed and enabled
 ];
 
@@ -24,8 +28,15 @@ export const ENABLED_AI_FEATURES = [
  * Check if a feature flag is enabled
  */
 export function isFeatureEnabled(featureFlag?: string): boolean {
-  if (!featureFlag) return true; // No flag means always enabled
-  return ENABLED_AI_FEATURES.includes(featureFlag);
+  if (!featureFlag) {
+    console.log('🏳️ No feature flag specified, allowing module');
+    return true; // No flag means always enabled
+  }
+
+  const isEnabled = ENABLED_AI_FEATURES.includes(featureFlag);
+  console.log(`🏳️ Feature flag ${featureFlag}: ${isEnabled ? 'ENABLED' : 'DISABLED'}`);
+
+  return isEnabled;
 }
 
 /**

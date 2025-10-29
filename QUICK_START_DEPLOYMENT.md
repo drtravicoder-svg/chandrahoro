@@ -1,6 +1,89 @@
-# Quick Start Deployment Guide
+# ChandraHoro Deployment Guide - Multiple Options
 
-## 🚀 Deploy in 30 Minutes
+## 🚀 Deployment Options
+
+Choose your preferred deployment platform:
+
+### Option 1: Azure (Recommended for Full Control) ⭐
+- **Cost**: ~$90-105/month
+- **Setup Time**: 2-3 hours
+- **Best For**: Production, full control, enterprise
+- **See**: `AZURE_DEPLOYMENT_SETUP.md`
+
+### Option 2: Vercel + Railway (Recommended for Simplicity)
+- **Cost**: Free tier available, $20-50/month for production
+- **Setup Time**: 30 minutes
+- **Best For**: Quick deployment, minimal configuration
+- **See**: Section below
+
+### Option 3: Docker + Any Cloud Provider
+- **Cost**: Varies
+- **Setup Time**: 1-2 hours
+- **Best For**: Flexibility, multi-cloud
+- **See**: `docker-compose.yml`
+
+---
+
+## 🚀 Option 1: Azure Deployment (Recommended)
+
+### Prerequisites
+- Azure subscription (active)
+- Azure CLI installed (`brew install azure-cli`)
+- GitHub account with chandrahoro repository
+- API keys (Anthropic, Google Maps, etc.)
+
+### Quick Start (5 minutes)
+
+```bash
+# 1. Login to Azure
+az login
+
+# 2. Create resource group
+az group create --name chandrahoro-prod --location eastus
+
+# 3. Create App Service Plan
+az appservice plan create \
+  --name chandrahoro-plan \
+  --resource-group chandrahoro-prod \
+  --sku B2 \
+  --is-linux
+
+# 4. Create MySQL database
+az mysql server create \
+  --resource-group chandrahoro-prod \
+  --name chandrahoro-mysql \
+  --location eastus \
+  --admin-user azureuser \
+  --admin-password YourSecurePassword123! \
+  --sku-name B_Gen5_1 \
+  --version 8.0
+
+# 5. Create database
+az mysql db create \
+  --resource-group chandrahoro-prod \
+  --server-name chandrahoro-mysql \
+  --name chandrahoro
+
+# 6. Create frontend app
+az webapp create \
+  --resource-group chandrahoro-prod \
+  --plan chandrahoro-plan \
+  --name chandrahoro-frontend \
+  --runtime "NODE|18-lts"
+
+# 7. Create backend app
+az webapp create \
+  --resource-group chandrahoro-prod \
+  --plan chandrahoro-plan \
+  --name chandrahoro-backend \
+  --runtime "PYTHON|3.11"
+```
+
+**For detailed instructions, see**: `AZURE_DEPLOYMENT_SETUP.md`
+
+---
+
+## 🚀 Option 2: Vercel + Railway Deployment (Simplest)
 
 ### Prerequisites
 - GitHub account with chandrahoro repository

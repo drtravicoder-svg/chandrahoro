@@ -246,23 +246,37 @@ export default function CompatibilityAnalysisModule({ chartData, user, onClose }
               </div>
             </div>
 
-            <Button
-              onClick={generateCompatibilityAnalysis}
-              disabled={loading}
-              className="w-full"
-            >
-              {loading ? (
-                <>
-                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                  Analyzing Compatibility...
-                </>
-              ) : (
-                <>
-                  <Heart className="h-4 w-4 mr-2" />
-                  Generate Compatibility Analysis
-                </>
-              )}
-            </Button>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <Button
+                onClick={generateCompatibilityAnalysis}
+                disabled={loading}
+                className="w-full"
+              >
+                {loading ? (
+                  <>
+                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                    Analyzing Compatibility...
+                  </>
+                ) : (
+                  <>
+                    <Heart className="h-4 w-4 mr-2" />
+                    Generate Compatibility Analysis
+                  </>
+                )}
+              </Button>
+
+              <Button
+                onClick={() => {
+                  // Navigate to Match Horoscope module
+                  window.location.href = '/chart/result?module=match-horoscope';
+                }}
+                variant="outline"
+                className="w-full"
+              >
+                <User className="h-4 w-4 mr-2" />
+                Match Horoscope
+              </Button>
+            </div>
           </CardContent>
         </Card>
       ) : (
